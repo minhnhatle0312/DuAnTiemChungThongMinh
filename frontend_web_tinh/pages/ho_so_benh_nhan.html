@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hồ Sơ Y Tế Điện Tử (Mini EHR) - SVMS Pro</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <script src="../assets/js/api_client.js"></script>
+
+    <style>
+        :root[data-theme="light"] {
+            --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #3b82f6;
+            --bg-body: #f1f5f9; --bg-glass: rgba(255, 255, 255, 0.85); --bg-sidebar: #0f172a;
+            --text-main: #1e293b; --text-muted: #64748b; --border-glass: rgba(255,255,255,0.6);
+            --shadow-glass: 0 10px 40px rgba(0,0,0,0.04);
+            --danger: #ef4444; --warning: #f59e0b; --success: #10b981;
+        }
+        
+        body { font-family: 'Inter', sans-serif; background: var(--bg-body); color: var(--text-main); margin: 0; overflow-x: hidden; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--primary-light); border-radius: 10px; }
+
+        /* ================= SIDEBAR ================= */
+        .sidebar { position: fixed; width: 260px; height: 100vh; background: var(--bg-sidebar); color: white; z-index: 100; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .sidebar-logo { font-size: 22px; font-weight: 800; color: #60a5fa; text-decoration: none; }
+        .sidebar-menu { list-style: none; padding: 15px 10px; margin: 0; flex: 1; overflow-y: auto; }
+        .sidebar-menu a { display: flex; align-items: center; gap: 15px; padding: 12px 15px; color: #cbd5e1; text-decoration: none; border-radius: 12px; font-weight: 500; margin-bottom: 5px; transition: 0.3s;}
+        .sidebar-menu a:hover, .sidebar-menu a.active { background: var(--primary); color: white; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3); }
+
+        /* ================= MAIN CONTENT ================= */
+        .main-content { margin-left: 260px; padding: 25px 35px; min-height: 100vh; }
+        .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; background: var(--bg-glass); backdrop-filter: blur(10px); padding: 15px 25px; border-radius: 16px; box-shadow: var(--shadow-glass); border: 1px solid var(--border-glass);}
+        
+        /* ================= GLASS PANELS ================= */
+        .glass-panel { background: var(--bg-glass); backdrop-filter: blur(20px); border-radius: 16px; padding: 25px; box-shadow: var(--shadow-glass); border: 1px solid var(--border-glass); margin-bottom: 25px; }
+        .section-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; color: var(--primary-dark); }
+
+        /* Cột Bệnh Nhân */
+        .search-box { position: relative; margin-bottom: 15px; }
+        .search-box i { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); color: var(--text-muted); }
+        .search-box input { padding-left: 40px; border-radius: 12px; }
+        
+        .patient-list { max-height: calc(100vh - 250px); overflow-y: auto; padding-right: 5px; }
+        .patient-card { padding: 15px; border-radius: 12px; background: rgba(125,125,125,0.05); border: 1px solid var(--border-glass); margin-bottom: 10px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; gap: 15px; }
+        .patient-card:hover, .patient-card.active { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; transform: translateX(5px); box-shadow: 0 5px 15px rgba(37,99,235,0.3);}
+        .patient-card.active .text-muted { color: #e2e8f0 !important; }
+        .p-avatar { width: 45px; height: 45px; border-radius: 50%; background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--primary); font-size: 18px; }
+
+        /* ================= TIMELINE (LỊCH SỬ TIÊM) ================= */
+        .timeline { position: relative; padding-left: 30px; margin-top: 20px; }
+        .timeline::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; background: var(--primary-light); }
+        .timeline-item { position: relative; margin-bottom: 25px; animation: fadeIn 0.4s ease; }
+        .timeline-item::before { content: ''; position: absolute; left: -36px; top: 0; width: 14px; height: 14px; border-radius: 50%; background: var(--primary); border: 3px solid white; box-shadow: 0 0 0 3px var(--primary-light); }
+        .timeline-date { font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 5px; }
+        .timeline-content { background: rgba(125,125,125,0.05); padding: 20px; border-radius: 12px; border: 1px solid var(--border-glass); transition: 0.3s; }
+        .timeline-content:hover { background: rgba(125,125,125,0.1); transform: translateY(-2px); }
+        
+        .form-control, .form-select { background: rgba(125,125,125,0.05); border: 1px solid var(--border-glass); border-radius: 10px; color: var(--text-main); }
+        .form-control:focus, .form-select:focus { border-color: var(--primary); box-shadow: none; }
+        
+        .btn-gradient { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 600; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px;}
+        .btn-gradient:hover { box-shadow: 0 8px 20px rgba(37,99,235,0.3); transform: translateY(-2px); color: white;}
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header"><a href="admin_dashboard.html" class="sidebar-logo"><i class="fas fa-shield-virus"></i> SVMS Pro</a></div>
+        <ul class="sidebar-menu">
+            <li><a href="admin_dashboard.html"><i class="fas fa-chart-pie fa-fw"></i> Quay lại Bảng điều khiển</a></li>
+            <div class="mt-4 mb-2 ms-3 text-uppercase" style="font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 1px;">Phân hệ Bác sĩ</div>
+            <li><a href="#" class="active"><i class="fas fa-notes-medical fa-fw"></i> Hồ sơ Y tế (EHR)</a></li>
+            <li><a href="bac_si_kham.html"><i class="fas fa-stethoscope fa-fw"></i> Phiếu Khám Sàng Lọc</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div class="top-header">
+            <div>
+                <h3 class="m-0 fw-bold" style="color: var(--primary);"><i class="fas fa-book-medical"></i> Hồ Sơ Sức Khỏe Điện Tử</h3>
+                <span class="text-muted" style="font-size: 13px;">Tra cứu bệnh án, tiền sử dị ứng và dấu chân miễn dịch</span>
+            </div>
+            <button class="btn btn-outline-primary" style="border-radius: 10px; font-weight: 600;"><i class="fas fa-qrcode"></i> Quét QR Hồ Sơ</button>
+        </div>
+
+        <div class="row">
+            <div class="col-md-4">
+                <div class="glass-panel" style="height: calc(100vh - 120px);">
+                    <div class="section-title">Danh sách Khách hàng</div>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" class="form-control" id="searchPatient" placeholder="Tìm Tên, SĐT, Mã KH..." onkeyup="filterPatients()">
+                    </div>
+                    <div class="patient-list" id="patientList">
+                        <div class="text-center py-5"><div class="spinner-border text-primary"></div><p class="mt-2 text-muted">Đang tải danh sách...</p></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-8">
+                <div id="emptyState" class="glass-panel text-center" style="height: calc(100vh - 120px); display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                    <i class="fas fa-laptop-medical text-muted" style="font-size: 80px; opacity: 0.3; margin-bottom: 20px;"></i>
+                    <h4 class="text-muted fw-bold">Chưa Chọn Bệnh Nhân</h4>
+                    <p class="text-muted">Vui lòng chọn một bệnh nhân ở cột bên trái để tra cứu hồ sơ EHR.</p>
+                </div>
+
+                <div id="patientDetails" style="display: none;">
+                    
+                    <div class="glass-panel position-relative">
+                        <span class="badge bg-success position-absolute" style="top: 20px; right: 25px;"><i class="fas fa-check-circle"></i> Đang hoạt động</span>
+                        
+                        <div class="d-flex align-items-center gap-3 mb-4 border-bottom pb-4" style="border-color: var(--border-glass) !important;">
+                            <div class="p-avatar" id="pAvatarLg" style="width: 70px; height: 70px; font-size: 28px;">A</div>
+                            <div>
+                                <h3 class="fw-bold m-0" id="pName">Tên Bệnh Nhân</h3>
+                                <p class="text-muted m-0"><i class="fas fa-phone-alt"></i> <span id="pPhone">090xxxx</span> | <i class="fas fa-calendar-alt ms-2"></i> Kênh đăng ký: Hệ thống</p>
+                            </div>
+                        </div>
+
+                        <input type="hidden" id="currentPatientId">
+                        
+                        <div class="row">
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label text-muted fw-bold" style="font-size: 12px; text-transform: uppercase;">Ngày sinh</label>
+                                <input type="date" class="form-control" id="pDob">
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label text-muted fw-bold" style="font-size: 12px; text-transform: uppercase;">Nhóm máu</label>
+                                <select class="form-select" id="pBlood">
+                                    <option value="">Chưa rõ</option><option value="O">Nhóm O</option><option value="A">Nhóm A</option><option value="B">Nhóm B</option><option value="AB">Nhóm AB</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 mb-3">
+                                <label class="form-label text-muted fw-bold" style="font-size: 12px; text-transform: uppercase;">Giới tính</label>
+                                <select class="form-select" id="pGender"><option value="Nam">Nam</option><option value="Nữ">Nữ</option></select>
+                            </div>
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label text-danger fw-bold" style="font-size: 12px; text-transform: uppercase;"><i class="fas fa-exclamation-triangle"></i> Tiền sử dị ứng (Quan trọng)</label>
+                                <input type="text" class="form-control border-danger" id="pAllergies" placeholder="VD: Dị ứng kháng sinh Penicillin, dị ứng hải sản...">
+                            </div>
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label text-muted fw-bold" style="font-size: 12px; text-transform: uppercase;">Bệnh lý nền (Đang điều trị)</label>
+                                <textarea class="form-control" id="pHistory" rows="2" placeholder="VD: Hen suyễn, Tim bẩm sinh..."></textarea>
+                            </div>
+                        </div>
+                        <div class="d-flex justify-content-between mt-2">
+                            <button class="btn btn-outline-danger fw-bold" onclick="openReactionModal()"><i class="fas fa-radiation"></i> Báo Cáo Phản Ứng Phụ</button>
+                            <button class="btn-gradient" onclick="saveEHR()"><i class="fas fa-save"></i> Cập Nhật Hồ Sơ</button>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel">
+                        <div class="section-title"><i class="fas fa-clock-rotate-left"></i> Dấu Chân Miễn Dịch</div>
+                        <div class="timeline" id="vaccineHistory">
+                            <div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm text-primary"></div> Đang trích xuất dữ liệu...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="modal fade" id="reactionModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content" style="border-radius: 20px; border: none; box-shadow: 0 25px 50px rgba(0,0,0,0.3);">
+                <div class="modal-header bg-danger text-white" style="border-radius: 20px 20px 0 0; padding: 20px;">
+                    <h5 class="modal-title fw-bold"><i class="fas fa-ambulance fa-pulse"></i> Khai báo Phản ứng Y khoa</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="alert alert-warning" style="font-size: 13px; border-radius: 10px;">
+                        <i class="fas fa-info-circle"></i> Báo cáo mức độ <strong>CRITICAL</strong> sẽ tự động kích hoạt còi báo động trên hệ thống của Giám đốc và Bác sĩ trưởng ca.
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted">Mã Lịch Hẹn (Mũi tiêm gây phản ứng)</label>
+                        <input type="text" id="reactAptId" class="form-control" placeholder="VD: APT-2026...">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted">Mức độ nghiêm trọng</label>
+                        <select id="reactSeverity" class="form-select">
+                            <option value="NORMAL">Vàng - Phản ứng nhẹ (Sốt, sưng đau tại chỗ)</option>
+                            <option value="WARNING">Cam - Nghiêm trọng (Sốt cao >39 độ, co giật)</option>
+                            <option value="CRITICAL" class="text-danger fw-bold">ĐỎ - SỐC PHẢN VỆ (CẦN CẤP CỨU MỞ KHÍ QUẢN)</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold text-muted">Mô tả triệu chứng chi tiết</label>
+                        <textarea id="reactSymptoms" class="form-control" rows="4" placeholder="Nhập tình trạng lâm sàng của bệnh nhân..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 pb-4 pe-4">
+                    <button type="button" class="btn btn-light fw-bold" data-bs-dismiss="modal">Hủy Bỏ</button>
+                    <button type="button" class="btn btn-danger fw-bold px-4" onclick="submitReaction()"><i class="fas fa-paper-plane"></i> Gửi Cảnh Báo Khẩn</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container"></div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        ApiClient.requireLogin();
+        let allPatients = [];
+
+        // 1. TẢI DANH SÁCH BỆNH NHÂN (GET /api/admin/patients)
+        async function loadPatients() {
+            try {
+                const res = await ApiClient.fetchWithAuth('/api/admin/patients');
+                allPatients = res.patients;
+                renderPatientList(allPatients);
+            } catch(e) {
+                document.getElementById('patientList').innerHTML = `<div class="alert alert-danger">Lỗi kết nối máy chủ SQL Server</div>`;
+            }
+        }
+
+        // Render List Bệnh Nhân
+        function renderPatientList(patients) {
+            const listEl = document.getElementById('patientList');
+            if(patients.length === 0) {
+                listEl.innerHTML = `<div class="text-muted text-center py-4"><i class="fas fa-box-open fa-2x mb-2"></i><br>Không tìm thấy dữ liệu</div>`;
+                return;
+            }
+            listEl.innerHTML = patients.map(p => `
+                <div class="patient-card" onclick="viewPatient(${p.id}, this)">
+                    <div class="p-avatar">${p.full_name.charAt(0).toUpperCase()}</div>
+                    <div>
+                        <div class="fw-bold" style="font-size: 15px;">${p.full_name}</div>
+                        <div class="text-muted" style="font-size: 12px;"><i class="fas fa-phone"></i> ${p.phone_number}</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Tìm kiếm Real-time
+        function filterPatients() {
+            const val = document.getElementById('searchPatient').value.toLowerCase();
+            const filtered = allPatients.filter(p => p.full_name.toLowerCase().includes(val) || p.phone_number.includes(val) || p.id.toString().includes(val));
+            renderPatientList(filtered);
+        }
+
+        // 2. MỞ HỒ SƠ CHI TIẾT & GỌI API LỊCH SỬ TIÊM CHỦNG
+        async function viewPatient(id, cardElement) {
+            // UI Active State
+            document.querySelectorAll('.patient-card').forEach(c => c.classList.remove('active'));
+            cardElement.classList.add('active');
+
+            // Chuyển màn hình
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('patientDetails').style.display = 'block';
+
+            // Đổ dữ liệu cơ bản
+            const p = allPatients.find(x => x.id === id);
+            document.getElementById('currentPatientId').value = p.id;
+            document.getElementById('pAvatarLg').innerText = p.full_name.charAt(0).toUpperCase();
+            document.getElementById('pName').innerText = p.full_name;
+            document.getElementById('pPhone').innerText = p.phone_number;
+            
+            // Xử lý Ngày sinh (Nếu Backend trả về ISO date)
+            if(p.dob) document.getElementById('pDob').value = p.dob;
+            document.getElementById('pBlood').value = p.blood_type || '';
+            document.getElementById('pGender').value = p.gender || 'Nam';
+            
+            // Lấy thêm Allergies từ API (Tính năng PUT chúng ta có, nhưng nếu mảng Patients không chứa thì mồi tạm)
+            document.getElementById('pAllergies').value = p.allergies || '';
+            document.getElementById('pHistory').value = p.medical_history || '';
+
+            // Gọi API Lấy Lịch Sử Tiêm Chủng (Medical Core)
+            const timelineEl = document.getElementById('vaccineHistory');
+            timelineEl.innerHTML = `<div class="text-center py-3 text-muted"><div class="spinner-border spinner-border-sm"></div> Đang phân tích dữ liệu...</div>`;
+            
+            try {
+                const histRes = await ApiClient.fetchWithAuth(`/api/patients/${id}/history`);
+                const historyList = histRes.vaccination_history || [];
+                
+                if(historyList.length === 0) {
+                    timelineEl.innerHTML = `
+                        <div class="text-center py-4" style="background: rgba(125,125,125,0.05); border-radius: 12px; border: 1px dashed var(--border-glass);">
+                            <i class="fas fa-file-medical-alt fa-2x text-muted mb-2"></i>
+                            <p class="text-muted m-0">Khách hàng này chưa thực hiện mũi tiêm nào tại SVMS.</p>
+                        </div>`;
+                } else {
+                    timelineEl.innerHTML = historyList.map(h => `
+                        <div class="timeline-item">
+                            <div class="timeline-date"><i class="fas fa-calendar-check"></i> ${new Date(h.date).toLocaleString('vi-VN')}</div>
+                            <div class="timeline-content">
+                                <h6 class="fw-bold text-primary m-0 mb-1"><i class="fas fa-syringe"></i> Vắc-xin: ${h.vaccine_name}</h6>
+                                <p class="text-muted m-0" style="font-size: 13px;">
+                                    <i class="fas fa-building"></i> Điểm tiêm: ${h.center || 'Kho Tổng SVMS'} <br>
+                                    <i class="fas fa-box"></i> Lô thuốc (Batch): ${h.batch_number || 'N/A'} <br>
+                                    <i class="fas fa-heartbeat"></i> Sau tiêm: <span class="${h.reaction !== 'Chưa ghi nhận' ? 'text-danger fw-bold' : 'text-success fw-bold'}">${h.reaction}</span>
+                                </p>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+            } catch(e) {
+                timelineEl.innerHTML = '<p class="text-danger"><i class="fas fa-exclamation-triangle"></i> Lỗi không lấy được Dấu chân miễn dịch.</p>';
+            }
+        }
+
+        // 3. CẬP NHẬT HỒ SƠ Y TẾ (PUT API)
+        async function saveEHR() {
+            const btn = document.querySelector('button[onclick="saveEHR()"]');
+            const id = document.getElementById('currentPatientId').value;
+            const payload = {
+                dob: document.getElementById('pDob').value || "2000-01-01", 
+                gender: document.getElementById('pGender').value,
+                blood_type: document.getElementById('pBlood').value,
+                allergies: document.getElementById('pAllergies').value,
+                medical_history: document.getElementById('pHistory').value
+            };
+
+            const origText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang mã hóa...';
+            btn.disabled = true;
+
+            try {
+                await ApiClient.fetchWithAuth(`/api/admin/patients/${id}/profile`, { method: 'PUT', body: JSON.stringify(payload) });
+                showToast("Cập nhật Hồ Sơ Y Tế thành công!", "success");
+            } catch(e) { 
+                showToast(e.message, "error"); 
+            } finally {
+                btn.innerHTML = origText;
+                btn.disabled = false;
+            }
+        }
+
+        // 4. MỞ MODAL BÁO CÁO PHẢN ỨNG SỐC PHẢN VỆ
+        function openReactionModal() {
+            new bootstrap.Modal(document.getElementById('reactionModal')).show();
+        }
+
+        async function submitReaction() {
+            const payload = {
+                appointment_id: document.getElementById('reactAptId').value.trim(),
+                severity_level: document.getElementById('reactSeverity').value,
+                symptoms: document.getElementById('reactSymptoms').value.trim()
+            };
+            if(!payload.appointment_id || !payload.symptoms) { 
+                showToast("Vui lòng điền mã lịch hẹn và triệu chứng!", "error"); return; 
+            }
+
+            try {
+                await ApiClient.fetchWithAuth('/api/patients/adverse-reaction', { method: 'POST', body: JSON.stringify(payload) });
+                bootstrap.Modal.getInstance(document.getElementById('reactionModal')).hide();
+                showToast("BÁO ĐỘNG ĐÃ ĐƯỢC GỬI VÀO HỆ THỐNG!", "success");
+                
+                // Refresh lại Timeline
+                const currentId = document.getElementById('currentPatientId').value;
+                if(currentId) viewPatient(parseInt(currentId), document.querySelector('.patient-card.active'));
+                
+                // Xóa form
+                document.getElementById('reactAptId').value = '';
+                document.getElementById('reactSymptoms').value = '';
+            } catch(e) { 
+                showToast(e.message, "error"); 
+            }
+        }
+
+        // TOAST UI
+        function showToast(msg, type="info") {
+            const container = document.querySelector('.toast-container');
+            const bg = type === 'success' ? 'bg-success' : 'bg-danger';
+            const div = document.createElement('div');
+            div.className = `toast align-items-center text-white ${bg} border-0 show mb-2`;
+            div.innerHTML = `<div class="d-flex"><div class="toast-body fw-bold">${msg}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="this.parentElement.parentElement.remove()"></button></div>`;
+            container.appendChild(div);
+            setTimeout(() => div.remove(), 4000);
+        }
+
+        // Khởi động
+        document.addEventListener('DOMContentLoaded', loadPatients);
+    </script>
+</body>
+</html>

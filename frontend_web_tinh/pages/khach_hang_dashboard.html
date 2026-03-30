@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sổ Tiêm Chủng Điện Tử - SVMS Pro</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="../assets/js/api_client.js"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #3b82f6;
+            --bg-body: #f8fafc; --bg-glass: rgba(255, 255, 255, 0.9);
+            --text-main: #1e293b; --text-muted: #64748b;
+            --border-glass: rgba(255,255,255,0.6);
+            --success: #10b981; --warning: #f59e0b; --pink: #ec4899;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: url('https://images.unsplash.com/photo-1555252333-9f8e92e65df9?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80') center/cover fixed;
+            color: var(--text-main); margin: 0; min-height: 100vh;
+        }
+        
+        body::before {
+            content: ''; position: fixed; inset: 0;
+            background: linear-gradient(135deg, rgba(248, 250, 252, 0.85) 0%, rgba(226, 232, 240, 0.95) 100%);
+            z-index: -1; backdrop-filter: blur(10px);
+        }
+
+        /* ================= MOBILE-FIRST NAVBAR ================= */
+        .mobile-nav {
+            background: var(--bg-glass); backdrop-filter: blur(20px);
+            padding: 15px 20px; display: flex; justify-content: space-between; align-items: center;
+            border-bottom: 1px solid var(--border-glass); position: sticky; top: 0; z-index: 100;
+        }
+        .brand { font-size: 20px; font-weight: 800; color: var(--primary); text-decoration: none; }
+        
+        /* ================= CỘNG ĐỒNG GIA ĐÌNH (FAMILY WIDGET) ================= */
+        .family-selector { display: flex; gap: 15px; overflow-x: auto; padding: 20px; scrollbar-width: none; }
+        .family-selector::-webkit-scrollbar { display: none; }
+        .member-card {
+            background: white; border: 2px solid transparent; border-radius: 20px;
+            padding: 15px 20px; display: flex; align-items: center; gap: 15px;
+            min-width: 220px; cursor: pointer; transition: 0.3s; box-shadow: 0 10px 20px rgba(0,0,0,0.03);
+        }
+        .member-card.active { border-color: var(--primary); background: rgba(59, 130, 246, 0.05); }
+        .member-avatar { width: 50px; height: 50px; border-radius: 50%; background: var(--primary-light); color: white; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; }
+        .member-card:nth-child(2) .member-avatar { background: var(--pink); }
+
+        /* ================= MAIN CONTAINER ================= */
+        .container-custom { max-width: 800px; margin: 0 auto; padding: 0 20px 100px; }
+
+        /* ================= CARDS ================= */
+        .glass-card {
+            background: var(--bg-glass); border-radius: 24px; padding: 25px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.05); border: 1px solid white;
+            margin-bottom: 25px; position: relative; overflow: hidden;
+        }
+
+        /* Thẻ Nhắc Lịch (Hero Card) */
+        .hero-card { background: linear-gradient(135deg, var(--primary), var(--primary-dark)); color: white; border: none; }
+        .hero-card::after {
+            content: '\f135'; font-family: 'Font Awesome 6 Free'; font-weight: 900;
+            position: absolute; right: -20px; bottom: -30px; font-size: 150px; opacity: 0.1;
+        }
+        .countdown-box { background: rgba(255,255,255,0.2); padding: 15px; border-radius: 16px; display: inline-block; backdrop-filter: blur(10px); }
+        
+        /* QR Code nút bấm */
+        .btn-qr { background: white; color: var(--primary); border: none; padding: 10px 20px; border-radius: 50px; font-weight: 700; transition: 0.3s; }
+        .btn-qr:hover { transform: translateY(-2px); box-shadow: 0 10px 20px rgba(0,0,0,0.2); }
+
+        /* ================= TIMELINE LỊCH SỬ ================= */
+        .history-list { position: relative; padding-left: 20px; border-left: 2px solid #e2e8f0; margin-top: 20px; }
+        .history-item { position: relative; margin-bottom: 25px; }
+        .history-item::before {
+            content: ''; position: absolute; left: -27px; top: 5px; width: 12px; height: 12px;
+            border-radius: 50%; background: var(--success); border: 3px solid white; box-shadow: 0 0 0 2px var(--success);
+        }
+        .history-card { background: white; border: 1px solid #e2e8f0; border-radius: 16px; padding: 15px; transition: 0.3s; }
+        .history-card:hover { transform: translateX(5px); border-color: var(--primary-light); }
+
+        /* ================= BOTTOM NAVIGATION (MOBILE) ================= */
+        .bottom-nav {
+            position: fixed; bottom: 0; left: 0; width: 100%; background: white;
+            display: flex; justify-content: space-around; padding: 10px 20px 20px;
+            box-shadow: 0 -10px 30px rgba(0,0,0,0.05); border-top: 1px solid #e2e8f0; z-index: 100;
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--text-muted); text-decoration: none; font-size: 11px; font-weight: 600; gap: 5px; }
+        .nav-item i { font-size: 20px; }
+        .nav-item.active { color: var(--primary); }
+
+        /* Modal QR */
+        .modal-content { border-radius: 24px; border: none; }
+        .qr-box { padding: 20px; background: white; border-radius: 20px; display: inline-block; border: 2px dashed var(--primary); margin: 20px 0; }
+    </style>
+</head>
+<body>
+
+    <nav class="mobile-nav">
+        <a href="#" class="brand"><i class="fas fa-shield-virus"></i> SVMS Khách Hàng</a>
+        <button class="btn btn-sm btn-light" style="border-radius: 50px;" onclick="ApiClient.logout()"><i class="fas fa-sign-out-alt"></i></button>
+    </nav>
+
+    <div class="family-selector">
+        <div class="member-card active">
+            <div class="member-avatar">M</div>
+            <div>
+                <h6 class="m-0 fw-bold">Mẹ (Tài khoản chính)</h6>
+                <small class="text-muted">Người lớn</small>
+            </div>
+        </div>
+        <div class="member-card">
+            <div class="member-avatar"><i class="fas fa-baby"></i></div>
+            <div>
+                <h6 class="m-0 fw-bold">Bé Mộc Trà</h6>
+                <small class="text-muted">Trẻ em (12 tháng)</small>
+            </div>
+        </div>
+        <button class="btn btn-light" style="border-radius: 20px; min-width: 60px;"><i class="fas fa-plus text-primary"></i></button>
+    </div>
+
+    <div class="container-custom">
+        
+        <div class="glass-card hero-card" id="nextAppointmentCard" style="display: none;">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <span class="badge bg-warning text-dark mb-2"><i class="fas fa-bell"></i> Lịch hẹn sắp tới</span>
+                    <h3 class="fw-bold mb-1" id="nextVaccineName">Đang tải...</h3>
+                    <p class="mb-3" style="opacity: 0.9;"><i class="fas fa-calendar-alt"></i> <span id="nextAppointmentTime">--</span></p>
+                    
+                    <div class="countdown-box" id="countdownBox">
+                        <span class="fw-bold fs-4" id="countdownDays">-</span> <small>Ngày</small> : 
+                        <span class="fw-bold fs-4" id="countdownHours">-</span> <small>Giờ</small>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-4 pt-3 border-top border-light d-flex justify-content-between align-items-center">
+                <span style="font-size: 13px;"><i class="fas fa-map-marker-alt"></i> <span id="nextCenterName">--</span></span>
+                <button class="btn-qr" onclick="showQRModal(nextAppointmentId)"><i class="fas fa-qrcode"></i> Mã Check-in</button>
+            </div>
+        </div>
+
+        <div class="glass-card text-center py-5" id="noAppointmentCard" style="display: none;">
+            <i class="fas fa-calendar-check fa-3x text-muted mb-3" style="opacity: 0.5;"></i>
+            <p class="text-muted mb-3">Bạn chưa có lịch hẹn nào.</p>
+            <a href="dat_lich_online.html" class="btn btn-primary"><i class="fas fa-calendar-plus"></i> Đặt lịch ngay</a>
+        </div>
+
+        <div class="row mb-4">
+            <div class="col-6">
+                <a href="dat_lich_online.html" style="text-decoration: none;">
+                    <div class="glass-card text-center p-3 mb-0" style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.1)); border-color: var(--primary-light);">
+                        <i class="fas fa-calendar-plus fa-2x text-primary mb-2"></i>
+                        <h6 class="fw-bold m-0 text-primary-dark">Đặt lịch ngay</h6>
+                    </div>
+                </a>
+            </div>
+            <div class="col-6">
+                <a href="ai_tu_van.html" style="text-decoration: none;">
+                    <div class="glass-card text-center p-3 mb-0" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(236, 72, 153, 0.1)); border-color: var(--pink);">
+                        <i class="fas fa-robot fa-2x mb-2" style="color: var(--pink);"></i>
+                        <h6 class="fw-bold m-0" style="color: #be185d;">AI Tư vấn mũi</h6>
+                    </div>
+                </a>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h5 class="fw-bold text-primary-dark mb-3"><i class="fas fa-list"></i> Lịch Hẹn Của Tôi</h5>
+            <div id="appointmentsList" class="space-y-3">
+                <div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm text-primary"></div> Đang tải lịch hẹn...</div>
+            </div>
+        </div>
+
+        <div class="glass-card">
+            <h5 class="fw-bold text-primary-dark mb-3"><i class="fas fa-book-medical"></i> Sổ Tiêm Chủng Điện Tử</h5>
+            
+            <div class="history-list" id="myHistory">
+                <div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm text-primary"></div> Đang đồng bộ hồ sơ...</div>
+            </div>
+        </div>
+
+    </div>
+
+    <div class="bottom-nav">
+        <a href="#" class="nav-item active"><i class="fas fa-home"></i> Tổng quan</a>
+        <a href="dat_lich_online.html" class="nav-item"><i class="fas fa-calendar-alt"></i> Đặt lịch</a>
+        <a href="#" class="nav-item" onclick="alert('Tính năng tra cứu Cẩm nang Y tế')"><i class="fas fa-newspaper"></i> Cẩm nang</a>
+        <a href="#" class="nav-item"><i class="fas fa-user"></i> Tài khoản</a>
+    </div>
+
+    <div class="modal fade" id="qrModal" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header border-0 pb-0">
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body text-center pb-5">
+                    <h4 class="fw-bold text-primary-dark">Mã Nhận Diện Cá Nhân</h4>
+                    <p class="text-muted" style="font-size: 14px;">Đưa mã này vào máy Kiosk tại phòng khám để hệ thống tự động nhận diện và in số thứ tự.</p>
+                    
+                    <div class="qr-box" id="qrcode"></div>
+                    
+                    <div class="mt-3 p-3 bg-light rounded-3 text-start">
+                        <div class="mb-2"><small class="text-muted">Mã Lịch Hẹn:</small> <strong class="float-end">APT-2026-999</strong></div>
+                        <div class="mb-2"><small class="text-muted">Bệnh nhân:</small> <strong class="float-end" id="modalPatName">Đang tải...</strong></div>
+                        <div><small class="text-muted">Vắc-xin:</small> <strong class="float-end text-primary">Phế Cầu PCV13</strong></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Gọi API check login
+        ApiClient.requireLogin();
+        let currentUser = null;
+        let nextAppointmentId = null;
+        let userAppointments = [];
+
+        // Định dạng ngày giờ
+        function formatDate(isoString) {
+            const date = new Date(isoString);
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${hours}:${minutes} - ${date.toLocaleDateString('vi-VN', {weekday: 'long', month: 'long', day: 'numeric', year: 'numeric'})}`;
+        }
+
+        // Lấy trạng thái badge color
+        function getStatusBadge(status) {
+            const statusMap = {
+                'PENDING_PAYMENT': {class: 'bg-warning text-dark', text: 'Chờ thanh toán'},
+                'CONFIRMED': {class: 'bg-success', text: 'Đã xác nhận'},
+                'WAITING_INJECTION': {class: 'bg-info', text: 'Chờ tiêm'},
+                'COMPLETED': {class: 'bg-success', text: 'Hoàn thành'},
+                'CANCELLED': {class: 'bg-danger', text: 'Đã hủy'}
+            };
+            return statusMap[status] || {class: 'bg-secondary', text: status};
+        }
+
+        // Tính ngày giờ còn lại trong countdown
+        function updateCountdown() {
+            if (!nextAppointmentId) return;
+            const apt = userAppointments.find(a => a.id === nextAppointmentId);
+            if (!apt) return;
+            
+            const now = new Date();
+            const atTime = new Date(apt.scheduled_datetime);
+            const diff = atTime - now;
+            
+            if (diff < 0) {
+                document.getElementById('countdownDays').innerText = '0';
+                document.getElementById('countdownHours').innerText = '0';
+                return;
+            }
+            
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            
+            document.getElementById('countdownDays').innerText = days;
+            document.getElementById('countdownHours').innerText = hours;
+        }
+
+        // Load appointments của user
+        async function loadUserAppointments() {
+            try {
+                currentUser = ApiClient.getUserInfo();
+                if (!currentUser) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                
+                // Lấy tất cả appointments
+                const res = await ApiClient.fetchWithAuth('/api/admin/appointments?limit=100');
+                const allAppointments = res.appointments || [];
+                
+                // Lọc theo patient_id của user hiện tại
+                userAppointments = allAppointments.filter(a => a.patient_id == currentUser.id);
+                userAppointments.sort((a, b) => new Date(a.scheduled_datetime) - new Date(b.scheduled_datetime));
+                
+                // Hiển thị hero card với lịch hẹn sắp tới
+                const futureAppointments = userAppointments.filter(a => new Date(a.scheduled_datetime) > new Date());
+                
+                if (futureAppointments.length === 0) {
+                    document.getElementById('noAppointmentCard').style.display = 'block';
+                    document.getElementById('nextAppointmentCard').style.display = 'none';
+                } else {
+                    const nextApt = futureAppointments[0];
+                    nextAppointmentId = nextApt.id;
+                    
+                    document.getElementById('nextVaccineName').innerText = nextApt.vaccine_name;
+                    document.getElementById('nextAppointmentTime').innerText = formatDate(nextApt.scheduled_datetime);
+                    document.getElementById('nextCenterName').innerText = nextApt.center_name;
+                    document.getElementById('nextAppointmentCard').style.display = 'block';
+                    document.getElementById('noAppointmentCard').style.display = 'none';
+                    
+                    // Update countdown mỗi phút
+                    updateCountdown();
+                    setInterval(updateCountdown, 60000);
+                    
+                    // Generate QR Code
+                    setTimeout(() => {
+                        new QRCode(document.getElementById("qrcode"), {
+                            text: nextApt.id,
+                            width: 200, height: 200,
+                            colorDark: "#1e40af", colorLight: "#ffffff", 
+                            correctLevel: QRCode.CorrectLevel.H
+                        });
+                    }, 100);
+                }
+                
+                // Hiển thị danh sách appointments
+                displayAppointmentsList(userAppointments);
+                
+            } catch (error) {
+                console.error('Lỗi khi tải lịch hẹn:', error);
+                document.getElementById('appointmentsList').innerHTML = '<div class="text-danger"><i class="fas fa-exclamation-circle"></i> Không thể tải lịch hẹn. Vui lòng thử lại sau.</div>';
+            }
+        }
+
+        // Hiển thị danh sách appointments
+        function displayAppointmentsList(appointments) {
+            const container = document.getElementById('appointmentsList');
+            
+            if (appointments.length === 0) {
+                container.innerHTML = '<div class="text-center py-4 text-muted">Bạn chưa có lịch hẹn nào</div>';
+                return;
+            }
+            
+            container.innerHTML = appointments.map(apt => {
+                const status = getStatusBadge(apt.status);
+                const isPast = new Date(apt.scheduled_datetime) < new Date();
+                const isSoon = !isPast && (new Date(apt.scheduled_datetime) - new Date() < 24 * 60 * 60 * 1000);
+                
+                return `
+                    <div class="card border-0 mb-3 p-3" style="background: white; border-left: 4px solid ${isSoon ? '#f59e0b' : '#e2e8f0'} !important;">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <h6 class="fw-bold mb-1 text-primary">${apt.vaccine_name}</h6>
+                                <p class="text-muted mb-2" style="font-size: 13px;">
+                                    <i class="fas fa-clock"></i> ${formatDate(apt.scheduled_datetime)}
+                                </p>
+                                <p class="text-muted m-0" style="font-size: 13px;">
+                                    <i class="fas fa-map-marker-alt"></i> ${apt.center_name}
+                                </p>
+                            </div>
+                            <span class="badge ${status.class}">${status.text}</span>
+                        </div>
+                        <div class="mt-3 pt-3 border-top">
+                            <div class="d-flex gap-2">
+                                <button class="btn btn-sm btn-outline-primary" onclick="showQRModal('${apt.id}')">
+                                    <i class="fas fa-qrcode"></i> QR
+                                </button>
+                                ${!isPast && apt.status !== 'CANCELLED' ? `
+                                    <button class="btn btn-sm btn-outline-warning" onclick="rescheduleAppointment('${apt.id}')">
+                                        <i class="fas fa-sync"></i> Dời lịch
+                                    </button>
+                                    <button class="btn btn-sm btn-outline-danger" onclick="cancelAppointment('${apt.id}')">
+                                        <i class="fas fa-times"></i> Hủy
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Hủy lịch hẹn
+        async function cancelAppointment(appointmentId) {
+            if (!confirm('Bạn có chắc muốn hủy lịch hẹn này?')) return;
+            
+            try {
+                await ApiClient.fetchWithAuth(`/api/admin/appointments/${appointmentId}/status`, {
+                    method: 'PUT',
+                    body: JSON.stringify({status: 'CANCELLED'})
+                });
+                
+                alert('✅ Đã hủy lịch hẹn thành công');
+                loadUserAppointments();
+            } catch (error) {
+                alert('❌ Lỗi khi hủy lịch hẹn: ' + error.message);
+            }
+        }
+
+        // Dời lịch hẹn (chuyển hướng đến trang đặt lịch)
+        function rescheduleAppointment(appointmentId) {
+            // Lưu appointmentId vào sessionStorage để trang đặt lịch có thể xử lý
+            sessionStorage.setItem('rescheduleAppointmentId', appointmentId);
+            window.location.href = 'dat_lich_online.html?action=reschedule&id=' + appointmentId;
+        }
+
+        async function initPortal() {
+            currentUser = ApiClient.getUserInfo();
+            if(currentUser) {
+                document.getElementById('modalPatName').innerText = currentUser.full_name;
+            }
+
+            // Gọi API lấy lịch sử tiêm
+            try {
+                const uid = currentUser ? currentUser.id : 1;
+                const res = await ApiClient.fetchWithAuth(`/api/patients/${uid}/history`);
+                
+                const listEl = document.getElementById('myHistory');
+                if(!res.vaccination_history || res.vaccination_history.length === 0) {
+                    listEl.innerHTML = `
+                        <div class="history-item">
+                            <div class="history-card text-center py-4">
+                                <i class="fas fa-shield-virus fa-2x text-muted mb-2"></i>
+                                <p class="text-muted m-0">Chưa có dữ liệu tiêm chủng trong hệ thống.</p>
+                            </div>
+                        </div>`;
+                    return;
+                }
+
+                listEl.innerHTML = res.vaccination_history.map(h => `
+                    <div class="history-item">
+                        <small class="fw-bold text-success"><i class="fas fa-check-circle"></i> Đã tiêm ngày ${new Date(h.date).toLocaleDateString('vi-VN')}</small>
+                        <div class="history-card mt-2">
+                            <h6 class="fw-bold text-primary m-0 mb-1">${h.vaccine_name}</h6>
+                            <p class="text-muted m-0" style="font-size: 13px;">
+                                <i class="fas fa-map-marker-alt"></i> Tại: ${h.center || 'Phòng khám SVMS'}
+                            </p>
+                        </div>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                document.getElementById('myHistory').innerHTML = '<div class="text-danger">Không thể đồng bộ sổ tiêm. Vui lòng thử lại sau.</div>';
+            }
+        }
+
+        function showQRModal(appointmentId) {
+            // Khôi phục QR code div trước khi tạo mới
+            const qrDiv = document.getElementById('qrcode');
+            qrDiv.innerHTML = '';
+            
+            if (appointmentId) {
+                new QRCode(qrDiv, {
+                    text: appointmentId,
+                    width: 200, height: 200,
+                    colorDark: "#1e40af", colorLight: "#ffffff", 
+                    correctLevel: QRCode.CorrectLevel.H
+                });
+            }
+            
+            new bootstrap.Modal(document.getElementById('qrModal')).show();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadUserAppointments();
+            initPortal();
+        });
+    </script>
+</body>
+</html>

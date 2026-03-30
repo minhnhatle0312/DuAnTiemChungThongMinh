@@ -1,0 +1,71 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "SVMS - Run Server",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/run_server.py",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "args": ["--no-browser"],
+            "cwd": "${workspaceFolder}",
+            "env": {
+                "PYTHONUNBUFFERED": "1"
+            },
+            "preLaunchTask": "SVMS: Install Dependencies"
+        },
+        {
+            "name": "SVMS - Debug Server",
+            "type": "python",
+            "request": "launch",
+            "module": "uvicorn",
+            "args": [
+                "main:app",
+                "--reload",
+                "--host",
+                "0.0.0.0",
+                "--port",
+                "8002"
+            ],
+            "jinja": true,
+            "justMyCode": false,
+            "cwd": "${workspaceFolder}/backend_api_python",
+            "console": "integratedTerminal",
+            "env": {
+                "PYTHONUNBUFFERED": "1",
+                "DEBUG": "True"
+            }
+        },
+        {
+            "name": "SVMS - Run with FastAPI Reload",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/backend_api_python/main.py",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "cwd": "${workspaceFolder}/backend_api_python",
+            "env": {
+                "PYTHONUNBUFFERED": "1"
+            }
+        },
+        {
+            "name": "SVMS - Seed Database",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/backend_api_python/seed_database.py",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "cwd": "${workspaceFolder}/backend_api_python"
+        },
+        {
+            "name": "SVMS - Test API Login",
+            "type": "python",
+            "request": "launch",
+            "program": "${workspaceFolder}/test_api.py",
+            "console": "integratedTerminal",
+            "justMyCode": true,
+            "cwd": "${workspaceFolder}"
+        }
+    ]
+}

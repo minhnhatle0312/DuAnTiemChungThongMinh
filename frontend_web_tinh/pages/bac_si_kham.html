@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Điều Hành Nhân Sự & Phân Ca - SVMS Pro</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #3b82f6;
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+            --text-main: #1e293b; --text-muted: #64748b;
+            --bg-body: #f8fafc; --glass-bg: rgba(255, 255, 255, 0.85);
+            --border-radius: 16px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #e0e7ff 0%, #f1f5f9 100%);
+            color: var(--text-main);
+            min-height: 100vh;
+            margin: 0; overflow-x: hidden;
+        }
+
+        /* Tùy chỉnh thanh cuộn */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+
+        /* ================= SIDEBAR ================= */
+        .sidebar {
+            position: fixed; width: 260px; height: 100vh;
+            background: #0f172a; color: white;
+            box-shadow: 4px 0 20px rgba(0,0,0,0.1); z-index: 100;
+        }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .sidebar-logo { font-size: 22px; font-weight: 700; color: #60a5fa; display: flex; align-items: center; gap: 10px; }
+        .sidebar-menu { list-style: none; padding: 20px 10px; margin: 0; }
+        .sidebar-menu a {
+            display: flex; align-items: center; gap: 15px; padding: 12px 20px;
+            color: #cbd5e1; text-decoration: none; border-radius: 12px;
+            font-weight: 500; transition: 0.3s; margin-bottom: 8px;
+        }
+        .sidebar-menu a:hover, .sidebar-menu a.active {
+            background: var(--primary); color: white; transform: translateX(5px);
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+        }
+
+        /* ================= MAIN CONTENT ================= */
+        .main-content { margin-left: 260px; padding: 30px; }
+        
+        .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; }
+        .page-title h1 { font-size: 26px; font-weight: 800; margin: 0; background: linear-gradient(to right, var(--primary), #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .page-title p { color: var(--text-muted); font-size: 14px; margin: 5px 0 0 0; }
+
+        /* ================= GLASS PANELS & GRIDS ================= */
+        .hr-grid { display: grid; grid-template-columns: 1fr 380px; gap: 25px; }
+        
+        .glass-panel {
+            background: var(--glass-bg); backdrop-filter: blur(20px);
+            border-radius: var(--border-radius); padding: 25px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.04); border: 1px solid rgba(255,255,255,0.6);
+            transition: 0.3s;
+        }
+        .glass-panel:hover { transform: translateY(-3px); box-shadow: 0 15px 50px rgba(0,0,0,0.08); }
+
+        .section-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+
+        /* ================= BẢNG NHÂN SỰ ================= */
+        .table { margin: 0; border-collapse: separate; border-spacing: 0 10px; }
+        .table thead th { border: none; color: var(--text-muted); font-size: 13px; font-weight: 600; padding: 0 15px 10px 15px; }
+        .table tbody tr { background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.02); transition: 0.2s; cursor: pointer; }
+        .table tbody tr:hover { transform: scale(1.01); box-shadow: 0 5px 15px rgba(0,0,0,0.06); }
+        .table td { border: none; padding: 15px; vertical-align: middle; }
+        .table td:first-child { border-radius: 12px 0 0 12px; }
+        .table td:last-child { border-radius: 0 12px 12px 0; }
+
+        .staff-info { display: flex; align-items: center; gap: 15px; }
+        .staff-avatar { width: 45px; height: 45px; border-radius: 50%; border: 2px solid #e0e7ff; object-fit: cover; }
+        .staff-name { font-weight: 600; color: var(--text-main); margin: 0; }
+        .staff-role { font-size: 12px; color: var(--text-muted); margin: 0; }
+
+        /* ================= BADGES & BUTTONS ================= */
+        .badge-custom { padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 11px; }
+        .badge-shift { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; }
+        
+        .btn-custom { padding: 10px 20px; border-radius: 10px; font-weight: 600; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px; border: none; }
+        .btn-primary-gradient { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; }
+        .btn-primary-gradient:hover { box-shadow: 0 8px 20px rgba(37,99,235,0.3); transform: translateY(-2px); color: white;}
+        
+        .action-btn { width: 32px; height: 32px; border-radius: 8px; border: none; display: inline-flex; align-items: center; justify-content: center; transition: 0.2s; color: white;}
+        .btn-edit { background: var(--warning); }
+        .btn-delete { background: var(--danger); }
+        .action-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+
+        /* ================= BẢNG LƯƠNG TÍNH TOÁN ================= */
+        .salary-card { background: linear-gradient(135deg, #1e293b, #0f172a); color: white; border-radius: 16px; padding: 25px; margin-top: 20px; text-align: center; position: relative; overflow: hidden;}
+        .salary-card::before { content: ''; position: absolute; width: 150px; height: 150px; background: var(--primary); filter: blur(50px); top: -50px; left: -50px; opacity: 0.4;}
+        .salary-amount { font-size: 36px; font-weight: 800; margin: 15px 0 5px 0; background: linear-gradient(to right, #4ade80, #3b82f6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+        /* ================= MODAL ================= */
+        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.7); backdrop-filter: blur(5px); z-index: 1050; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.3s ease; }
+        .modal-content-custom { background: white; width: 100%; max-width: 480px; border-radius: 20px; padding: 30px; box-shadow: 0 25px 50px rgba(0,0,0,0.2); }
+        .form-label { font-weight: 600; color: var(--text-muted); font-size: 13px; }
+        .form-control { border-radius: 10px; border: 2px solid #e2e8f0; padding: 12px; transition: 0.3s; box-shadow: none !important;}
+        .form-control:focus { border-color: var(--primary); }
+
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+        
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo"><i class="fas fa-shield-virus"></i> SVMS Pro</div>
+        </div>
+        <ul class="sidebar-menu">
+            <li><a href="admin_dashboard.html"><i class="fas fa-chart-pie"></i> Tổng quan</a></li>
+            <li><a href="le_tan_xep_so.html"><i class="fas fa-desktop"></i> Lễ tân & Thu ngân</a></li>
+            <li><a href="#" class="active"><i class="fas fa-user-doctor"></i> Phân ca Trực</a></li>
+            <li><a href="kho_vacxin.html"><i class="fas fa-snowflake"></i> Kho Vắc-xin</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div class="top-header">
+            <div class="page-title">
+                <h1>Điều Hành Nhân Sự & Phân Ca</h1>
+                <p>Hôm nay: <strong id="current-date" style="color: var(--primary);"></strong> | Máy chủ SQL Server: <span class="text-success fw-bold">Online</span></p>
+            </div>
+            <button class="btn-custom btn-primary-gradient" onclick="openModal()">
+                <i class="fas fa-user-plus"></i> Điều động Nhân sự
+            </button>
+        </div>
+
+        <div class="hr-grid">
+            
+            <div class="glass-panel">
+                <div class="section-title">
+                    <span><i class="fas fa-clipboard-user text-primary"></i> Đội ngũ Trực hôm nay</span>
+                    <button class="btn btn-sm btn-light" onclick="loadSchedules()"><i class="fas fa-sync-alt"></i> Tải lại</button>
+                </div>
+                
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Nhân viên Y tế</th>
+                                <th>Ca trực</th>
+                                <th>Điểm danh</th>
+                                <th>KPI (Ca)</th>
+                                <th class="text-end">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scheduleTableBody">
+                            <tr><td colspan="5" class="text-center py-4"><div class="spinner-border text-primary" role="status"></div></td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div>
+                <div class="glass-panel">
+                    <div class="section-title"><span><i class="fas fa-calculator text-success"></i> Dự toán Lương trong ngày</span></div>
+                    
+                    <label class="form-label">Chọn nhân sự để tính lương:</label>
+                    <select class="form-select form-control" id="salarySelect" onchange="calculateSalary()">
+                        <option value="">-- Đang tải dữ liệu --</option>
+                    </select>
+
+                    <div class="salary-card">
+                        <div style="font-size: 14px; color: #94a3b8; text-transform: uppercase; letter-spacing: 1px;">Tổng thu nhập ước tính</div>
+                        <div class="salary-amount" id="salaryDisplay">0 VNĐ</div>
+                        <div style="font-size: 12px; color: #cbd5e1; margin-top: 10px;"><i class="fas fa-info-circle"></i> Đã bao gồm Lương cứng + Thưởng KPI (20k/ca khám, 10k/ca tiêm)</div>
+                    </div>
+
+                    <button class="btn-custom btn-primary-gradient w-100 mt-4" onclick="alert('Tính năng xuất phiếu lương PDF đang được cập nhật!')">
+                        <i class="fas fa-file-pdf"></i> Xuất Báo Cáo PDF
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <div class="modal-overlay" id="scheduleModal">
+        <div class="modal-content-custom">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="m-0 fw-bold" id="modalTitle">Điều động Nhân sự</h4>
+                <button type="button" class="btn-close" onclick="closeModal()"></button>
+            </div>
+            
+            <input type="hidden" id="recordId">
+
+            <div id="createFields">
+                <div class="mb-3">
+                    <label class="form-label">Chọn Cán bộ / Nhân viên</label>
+                    <select id="staffId" class="form-select form-control"></select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Phân Ca làm việc</label>
+                    <select id="shiftId" class="form-select form-control"></select>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Trạng thái Điểm danh</label>
+                <select id="checkInStatus" class="form-select form-control">
+                    <option value="OK">Đã có mặt (Check-in thành công)</option>
+                    <option value="Vắng">Vắng mặt không phép</option>
+                    <option value="Đi trễ">Đi trễ</option>
+                </select>
+            </div>
+            <div class="mb-4">
+                <label class="form-label">Hiệu suất KPI (Số ca đã xử lý)</label>
+                <input type="number" id="kpiScore" class="form-control" value="0" min="0">
+            </div>
+
+            <div class="d-flex gap-2 justify-content-end">
+                <button class="btn btn-light fw-bold" onclick="closeModal()">Hủy bỏ</button>
+                <button class="btn btn-primary fw-bold px-4" id="btnSave" onclick="saveSchedule()">
+                    <i class="fas fa-save me-2"></i>Lưu Dữ Liệu
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast-container"></div>
+
+    <script src="../assets/js/api_client.js"></script>
+    <script>
+        // Khởi tạo
+        ApiClient.requireLogin();
+        document.getElementById('current-date').innerText = new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+        // Tải dữ liệu chính
+        async function loadSchedules() {
+            const tbody = document.getElementById('scheduleTableBody');
+            const salarySelect = document.getElementById('salarySelect');
+            
+            try {
+                const data = await ApiClient.fetchWithAuth('/api/admin/staff-schedules/today');
+                
+                if (!data.schedules || data.schedules.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted"><i class="fas fa-bed fs-1 mb-3 d-block"></i>Hôm nay chưa có ai được xếp ca trực.</td></tr>';
+                    salarySelect.innerHTML = '<option value="">-- Trống --</option>';
+                    return;
+                }
+
+                tbody.innerHTML = '';
+                salarySelect.innerHTML = '<option value="">-- Chọn nhân sự --</option>';
+
+                data.schedules.forEach(s => {
+                    // Logic màu sắc
+                    let statusBadge = s.check_in_status === 'OK' 
+                        ? `<span class="badge-custom bg-success text-white"><i class="fas fa-check-circle"></i> Có mặt</span>` 
+                        : (s.check_in_status === 'Đi trễ' ? `<span class="badge-custom bg-warning text-dark">Đi trễ</span>` : `<span class="badge-custom bg-danger text-white">Vắng</span>`);
+                    
+                    let avatar = `https://ui-avatars.com/api/?name=${s.staff_name.replace(' ', '+')}&background=random&color=fff`;
+
+                    // Vẽ bảng
+                    tbody.innerHTML += `
+                        <tr>
+                            <td>
+                                <div class="staff-info">
+                                    <img src="${avatar}" class="staff-avatar">
+                                    <div>
+                                        <p class="staff-name">${s.staff_name}</p>
+                                        <p class="staff-role">${s.role}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td><span class="badge-custom badge-shift">${s.shift_name}</span></td>
+                            <td>${statusBadge}</td>
+                            <td><span class="fw-bold text-primary">${s.kpi_score}</span></td>
+                            <td class="text-end">
+                                <button class="action-btn btn-edit" title="Cập nhật điểm danh & KPI" onclick="openModal(${s.id}, '${s.check_in_status}', ${s.kpi_score})"><i class="fas fa-pen"></i></button>
+                                <button class="action-btn btn-delete ms-1" title="Xóa khỏi ca trực" onclick="deleteSchedule(${s.id})"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    `;
+
+                    // Cập nhật Dropdown tính lương
+                    salarySelect.innerHTML += `<option value="${s.kpi_score}|${s.role}">${s.staff_name} - ${s.shift_name}</option>`;
+                });
+            } catch (error) {
+                tbody.innerHTML = `<tr><td colspan="5" class="text-center py-4 text-danger"><i class="fas fa-exclamation-triangle"></i> Lỗi kết nối CSDL SQL Server!</td></tr>`;
+            }
+        }
+
+        // Mở Modal Thêm/Sửa
+        async function openModal(id = null, status = 'OK', kpi = 0) {
+            document.getElementById('scheduleModal').classList.add('active');
+            const createFields = document.getElementById('createFields');
+            
+            if (id) {
+                document.getElementById('modalTitle').innerText = "Cập Nhật Chấm Công";
+                document.getElementById('recordId').value = id;
+                createFields.style.display = 'none'; // Đã xếp ca thì không cho đổi người/đổi ca
+                document.getElementById('checkInStatus').value = status;
+                document.getElementById('kpiScore').value = kpi;
+            } else {
+                document.getElementById('modalTitle').innerText = "Điều Động Nhân Sự Mới";
+                document.getElementById('recordId').value = '';
+                createFields.style.display = 'block';
+                document.getElementById('checkInStatus').value = 'OK';
+                document.getElementById('kpiScore').value = '0';
+
+                // Nạp song song Danh sách Nhân viên và Ca trực từ API
+                try {
+                    const [staffRes, shiftRes] = await Promise.all([
+                        ApiClient.fetchWithAuth('/api/admin/staff'),
+                        ApiClient.fetchWithAuth('/api/centers/1/shifts')
+                    ]);
+                    document.getElementById('staffId').innerHTML = staffRes.staff.map(s => `<option value="${s.id}">${s.full_name} (${s.role})</option>`).join('');
+                    document.getElementById('shiftId').innerHTML = shiftRes.map(sh => `<option value="${sh.id}">${sh.name} (${sh.start_time}-${sh.end_time})</option>`).join('');
+                } catch(e) { showToast("Không tải được danh mục hệ thống", "error"); }
+            }
+        }
+
+        function closeModal() { document.getElementById('scheduleModal').classList.remove('active'); }
+
+        // Lưu Dữ Liệu xuống SQL Server
+        async function saveSchedule() {
+            const btn = document.getElementById('btnSave');
+            const id = document.getElementById('recordId').value;
+            const status = document.getElementById('checkInStatus').value;
+            const kpi = parseInt(document.getElementById('kpiScore').value);
+
+            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang ghi vào DB...';
+
+            try {
+                if (id) {
+                    await ApiClient.fetchWithAuth(`/api/admin/staff-schedules/${id}`, {
+                        method: 'PUT', body: JSON.stringify({ check_in_status: status, kpi_score: kpi })
+                    });
+                    showToast("Cập nhật điểm danh thành công!", "success");
+                } else {
+                    const userId = document.getElementById('staffId').value;
+                    const shiftId = document.getElementById('shiftId').value;
+                    await ApiClient.fetchWithAuth('/api/admin/staff-schedules', {
+                        method: 'POST', body: JSON.stringify({ user_id: parseInt(userId), shift_id: parseInt(shiftId), check_in_status: status, kpi_score: kpi })
+                    });
+                    showToast("Đã điều động nhân sự thành công!", "success");
+                }
+                closeModal();
+                loadSchedules();
+            } catch (err) { showToast(err.message, "error"); } 
+            finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save me-2"></i>Lưu Dữ Liệu'; }
+        }
+
+        // Xóa Lịch Trực
+        async function deleteSchedule(id) {
+            if(!confirm("Hủy ca trực của nhân sự này? Thao tác này sẽ xóa bản ghi khỏi SQL Server.")) return;
+            try {
+                await ApiClient.fetchWithAuth(`/api/admin/staff-schedules/${id}`, { method: 'DELETE' });
+                showToast("Đã hủy ca trực!", "success");
+                loadSchedules();
+            } catch(e) { showToast(e.message, "error"); }
+        }
+
+        // Tính lương động (Mô phỏng Business Logic)
+        function calculateSalary() {
+            const val = document.getElementById('salarySelect').value;
+            const display = document.getElementById('salaryDisplay');
+            
+            if(!val) { display.innerText = "0 VNĐ"; return; }
+            
+            const [kpiStr, role] = val.split('|');
+            const kpi = parseInt(kpiStr);
+            
+            let baseSalary = 300000; // Lương cứng 1 ca trực (300k)
+            let kpiBonus = 0;
+            
+            if(role === 'DOCTOR') kpiBonus = kpi * 20000;      // Bác sĩ: 20k/ca khám
+            else if(role === 'NURSE') kpiBonus = kpi * 10000;  // Điều dưỡng: 10k/mũi tiêm
+            else kpiBonus = kpi * 5000;                        // Lễ tân: 5k/bệnh nhân
+            
+            let total = baseSalary + kpiBonus;
+            
+            // Hiệu ứng nhảy số đẹp mắt
+            let current = 0;
+            let increment = total / 20;
+            let timer = setInterval(() => {
+                current += increment;
+                if(current >= total) { current = total; clearInterval(timer); }
+                display.innerText = current.toLocaleString('vi-VN') + " VNĐ";
+            }, 20);
+        }
+
+        // Hệ thống hiển thị thông báo góc màn hình (Toast)
+        function showToast(msg, type="info") {
+            const container = document.querySelector('.toast-container');
+            const bg = type === 'success' ? 'bg-success' : (type === 'error' ? 'bg-danger' : 'bg-primary');
+            const div = document.createElement('div');
+            div.className = `toast align-items-center text-white ${bg} border-0 show mb-2`;
+            div.innerHTML = `<div class="d-flex"><div class="toast-body fw-bold">${msg}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="this.parentElement.parentElement.remove()"></button></div>`;
+            container.appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+
+        // Khởi động
+        document.addEventListener('DOMContentLoaded', loadSchedules);
+    </script>
+</body>
+</html>

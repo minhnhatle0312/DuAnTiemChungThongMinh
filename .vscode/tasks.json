@@ -1,0 +1,161 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "SVMS: Install Dependencies",
+            "type": "shell",
+            "command": "pip",
+            "args": [
+                "install",
+                "-r",
+                "backend_api_python/requirements.txt"
+            ],
+            "problemMatcher": [],
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "SVMS: Start Server (Production)",
+            "type": "shell",
+            "command": "python",
+            "args": [
+                "run_server.py",
+                "--no-browser"
+            ],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "SVMS: Start with Auto-Browser",
+            "type": "shell",
+            "command": "python",
+            "args": [
+                "run_server.py"
+            ],
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "SVMS: Debug with Uvicorn",
+            "type": "shell",
+            "command": "python",
+            "args": [
+                "-m",
+                "uvicorn",
+                "main:app",
+                "--reload",
+                "--host",
+                "0.0.0.0",
+                "--port",
+                "8002"
+            ],
+            "options": {
+                "cwd": "${workspaceFolder}/backend_api_python"
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "SVMS: Create Database Tables",
+            "type": "shell",
+            "command": "python",
+            "args": [
+                "-c",
+                "from backend_api_python.database.db_config import Base, engine; Base.metadata.create_all(bind=engine); print('✅ Tables created')"
+            ],
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "SVMS: Seed Sample Data",
+            "type": "shell",
+            "command": "python",
+            "args": [
+                "backend_api_python/seed_database.py"
+            ],
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "SVMS: Check Dependencies",
+            "type": "shell",
+            "command": "pip",
+            "args": [
+                "list"
+            ],
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "SVMS: Format Code (Black)",
+            "type": "shell",
+            "command": "pip",
+            "args": [
+                "install",
+                "black",
+                "&&",
+                "black",
+                "backend_api_python/"
+            ],
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "SVMS: Run Tests",
+            "type": "shell",
+            "command": "python",
+            "args": [
+                "-m",
+                "pytest",
+                "tests/",
+                "-v"
+            ],
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        },
+        {
+            "label": "SVMS: Kill Server Process",
+            "type": "shell",
+            "command": "taskkill",
+            "args": [
+                "/IM",
+                "python.exe",
+                "/F"
+            ],
+            "windows": {
+                "command": "taskkill",
+                "args": [
+                    "/IM",
+                    "python.exe",
+                    "/F"
+                ]
+            },
+            "presentation": {
+                "reveal": "always",
+                "panel": "new"
+            }
+        }
+    ]
+}

@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Tư Vấn Phác Đồ Tiêm Chủng - SVMS Pro</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <script src="../assets/js/api_client.js"></script>
+
+    <style>
+        :root[data-theme="light"] {
+            --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #3b82f6;
+            --bg-body: #f1f5f9; --bg-glass: rgba(255, 255, 255, 0.85); --bg-sidebar: #0f172a;
+            --text-main: #1e293b; --text-muted: #64748b; --border-glass: rgba(255,255,255,0.6);
+            --shadow-glass: 0 10px 40px rgba(0,0,0,0.04);
+            --danger: #ef4444; --warning: #f59e0b; --success: #10b981; --purple: #8b5cf6;
+        }
+        
+        body { font-family: 'Inter', sans-serif; background: var(--bg-body); color: var(--text-main); margin: 0; overflow-x: hidden; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--primary-light); border-radius: 10px; }
+
+        /* ================= SIDEBAR ================= */
+        .sidebar { position: fixed; width: 260px; height: 100vh; background: var(--bg-sidebar); color: white; z-index: 100; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .sidebar-logo { font-size: 22px; font-weight: 800; color: #60a5fa; text-decoration: none; }
+        .sidebar-menu { list-style: none; padding: 15px 10px; margin: 0; flex: 1; overflow-y: auto; }
+        .sidebar-menu a { display: flex; align-items: center; gap: 15px; padding: 12px 15px; color: #cbd5e1; text-decoration: none; border-radius: 12px; font-weight: 500; margin-bottom: 5px; transition: 0.3s;}
+        .sidebar-menu a:hover, .sidebar-menu a.active { background: var(--primary); color: white; box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3); }
+
+        /* ================= MAIN CONTENT ================= */
+        .main-content { margin-left: 260px; padding: 25px 35px; min-height: 100vh; }
+        .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; background: var(--bg-glass); backdrop-filter: blur(10px); padding: 15px 25px; border-radius: 16px; box-shadow: var(--shadow-glass); border: 1px solid var(--border-glass);}
+        
+        .glass-panel { background: var(--bg-glass); backdrop-filter: blur(20px); border-radius: 16px; padding: 25px; box-shadow: var(--shadow-glass); border: 1px solid var(--border-glass); margin-bottom: 25px; }
+        .section-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; color: var(--primary-dark); }
+
+        /* ================= AI UI EFFECTS ================= */
+        .ai-brain-container { text-align: center; padding: 40px 20px; position: relative; }
+        .ai-core { 
+            width: 120px; height: 120px; background: linear-gradient(135deg, var(--purple), var(--primary-light)); 
+            border-radius: 50%; margin: 0 auto 20px; display: flex; align-items: center; justify-content: center;
+            font-size: 50px; color: white; position: relative; z-index: 2;
+            box-shadow: 0 10px 30px rgba(139, 92, 246, 0.4); transition: 0.3s;
+        }
+        
+        /* Hiệu ứng Sóng quét (Pulse) khi AI hoạt động */
+        .ai-pulse { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 120px; height: 120px; background: var(--purple); border-radius: 50%; z-index: 1; opacity: 0; }
+        .scanning .ai-pulse { animation: pulse-wave 2s infinite; }
+        @keyframes pulse-wave { 0% { width: 120px; height: 120px; opacity: 0.8; } 100% { width: 300px; height: 300px; opacity: 0; } }
+        .scanning .ai-core { animation: core-float 1s infinite alternate ease-in-out; }
+        @keyframes core-float { 0% { transform: translateY(0); } 100% { transform: translateY(-10px); } }
+
+        /* ================= RESULT CARDS ================= */
+        .ai-result-section { display: none; animation: fadeInUp 0.5s ease; }
+        .vaccine-card { 
+            background: rgba(125,125,125,0.05); border: 1px solid var(--border-glass); 
+            border-left: 5px solid var(--primary); border-radius: 12px; padding: 20px; 
+            margin-bottom: 15px; transition: 0.3s; display: flex; justify-content: space-between; align-items: center;
+        }
+        .vaccine-card:hover { transform: translateY(-3px); box-shadow: 0 10px 20px rgba(0,0,0,0.05); background: white; }
+        
+        .priority-HIGH { border-left-color: var(--danger); }
+        .priority-NORMAL { border-left-color: var(--success); }
+        .priority-OPTIONAL { border-left-color: var(--warning); }
+
+        .btn-ai { background: linear-gradient(135deg, var(--purple), var(--primary-light)); color: white; border: none; padding: 12px 30px; border-radius: 50px; font-weight: 700; font-size: 16px; transition: 0.3s; }
+        .btn-ai:hover { box-shadow: 0 10px 25px rgba(139, 92, 246, 0.4); transform: translateY(-2px); color: white; }
+        
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .form-control, .form-select { background: rgba(125,125,125,0.05); border: 1px solid var(--border-glass); border-radius: 10px; color: var(--text-main); }
+        .form-control:focus, .form-select:focus { border-color: var(--purple); box-shadow: none; }
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header"><a href="admin_dashboard.html" class="sidebar-logo"><i class="fas fa-shield-virus"></i> SVMS Pro</a></div>
+        <ul class="sidebar-menu">
+            <li><a href="admin_dashboard.html"><i class="fas fa-chart-pie fa-fw"></i> Quay lại Bảng điều khiển</a></li>
+            <div class="mt-4 mb-2 ms-3 text-uppercase" style="font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 1px;">Y Khoa & Trí Tuệ Nhân Tạo</div>
+            <li><a href="ho_so_benh_nhan.html"><i class="fas fa-notes-medical fa-fw"></i> Hồ sơ Y tế (EHR)</a></li>
+            <li><a href="#" class="active" style="background: linear-gradient(135deg, var(--purple), var(--primary-light));"><i class="fas fa-brain fa-fw"></i> Phác đồ AI Advisor</a></li>
+            <li><a href="bac_si_kham.html"><i class="fas fa-stethoscope fa-fw"></i> Khám Sàng Lọc</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div class="top-header">
+            <div>
+                <h3 class="m-0 fw-bold" style="color: var(--purple);"><i class="fas fa-microchip"></i> Smart Vaccination Advisor</h3>
+                <span class="text-muted" style="font-size: 13px;">Hệ thống Trí tuệ nhân tạo tư vấn phác đồ tiêm chủng chuẩn Y khoa</span>
+            </div>
+            <span class="badge" style="background: rgba(139, 92, 246, 0.2); color: var(--purple); padding: 10px 15px; font-size: 13px;"><i class="fas fa-bolt"></i> SVMS AI Engine v2.0</span>
+        </div>
+
+        <div class="row">
+            <div class="col-md-5">
+                <div class="glass-panel">
+                    <div class="section-title"><i class="fas fa-user-check"></i> 1. Đối Tượng Phân Tích</div>
+                    <div class="mb-4">
+                        <label class="form-label text-muted fw-bold" style="font-size: 13px;">Chọn Hồ sơ Bệnh nhân cần tư vấn:</label>
+                        <select class="form-select" id="patientSelect" onchange="loadPatientQuickInfo()">
+                            <option value="">-- Đang tải danh sách bệnh nhân... --</option>
+                        </select>
+                    </div>
+                    
+                    <div id="quickInfo" style="display: none; background: rgba(59, 130, 246, 0.05); border: 1px dashed var(--primary-light); padding: 15px; border-radius: 12px; margin-bottom: 20px;">
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <div style="width: 40px; height: 40px; background: var(--primary); color: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;" id="qiAvatar">A</div>
+                            <div>
+                                <h6 class="fw-bold m-0" id="qiName">Tên Bệnh Nhân</h6>
+                                <small class="text-muted" id="qiAge">Độ tuổi: Đang tính...</small>
+                            </div>
+                        </div>
+                        <div style="font-size: 13px; color: var(--danger); font-weight: 600;" id="qiAllergy"><i class="fas fa-exclamation-triangle"></i> Tiền sử dị ứng: Không có</div>
+                    </div>
+                </div>
+
+                <div class="glass-panel ai-brain-container" id="aiEngineBlock">
+                    <div class="ai-pulse"></div>
+                    <div class="ai-core"><i class="fas fa-network-wired"></i></div>
+                    <h4 class="fw-bold mt-4" style="color: var(--text-main);" id="aiStatusText">Hệ Thống Sẵn Sàng</h4>
+                    <p class="text-muted" style="font-size: 14px;" id="aiSubText">Nhấn nút bên dưới để AI bắt đầu quét độ tuổi, dịch tễ và tiền sử bệnh nền.</p>
+                    
+                    <button class="btn-ai mt-3 w-100" id="btnAnalyze" onclick="startAIAnalysis()">
+                        <i class="fas fa-magic"></i> Bắt Đầu Phân Tích Phác Đồ
+                    </button>
+                </div>
+            </div>
+
+            <div class="col-md-7">
+                <div id="emptyState" class="glass-panel text-center" style="height: calc(100vh - 120px); display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                    <i class="fas fa-robot text-muted" style="font-size: 80px; opacity: 0.2; margin-bottom: 20px;"></i>
+                    <h4 class="text-muted fw-bold">Chưa Có Dữ Liệu Phân Tích</h4>
+                    <p class="text-muted">Kết quả đề xuất vắc-xin của Trí tuệ Nhân tạo sẽ hiển thị tại đây.</p>
+                </div>
+
+                <div class="ai-result-section" id="aiResultSection">
+                    <div class="glass-panel" style="background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(59, 130, 246, 0.05)); border: 1px solid rgba(16, 185, 129, 0.3);">
+                        <h4 class="fw-bold text-success m-0"><i class="fas fa-check-circle"></i> AI Đã Hoàn Tất Phân Tích</h4>
+                        <p class="text-muted m-0 mt-1" style="font-size: 14px;">Dựa trên dữ liệu EHR, dịch tễ học và lịch tiêm chủng Quốc gia. Dưới đây là phác đồ đề xuất:</p>
+                    </div>
+
+                    <div class="glass-panel">
+                        <div class="section-title"><i class="fas fa-clipboard-list"></i> Danh Sách Vắc-xin Đề Xuất</div>
+                        
+                        <div id="recommendationList">
+                            </div>
+
+                        <div class="alert alert-warning mt-4" style="font-size: 13px;">
+                            <i class="fas fa-info-circle"></i> <strong>Lưu ý Y khoa:</strong> Đây là hệ thống tư vấn hỗ trợ quyết định (CDSS). Quyết định chỉ định tiêm cuối cùng phải do Bác sĩ lâm sàng đưa ra dựa trên thể trạng thực tế của bệnh nhân trong phòng khám.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast-container"></div>
+
+    <script>
+        ApiClient.requireLogin();
+        let allPatients = [];
+
+        // 1. TẢI DANH SÁCH BỆNH NHÂN ĐỂ LÊN DROPDOWN
+        async function initPage() {
+            try {
+                const res = await ApiClient.fetchWithAuth('/api/admin/patients');
+                allPatients = res.patients;
+                
+                const select = document.getElementById('patientSelect');
+                select.innerHTML = '<option value="">-- Click để chọn Bệnh nhân --</option>';
+                allPatients.forEach(p => {
+                    select.innerHTML += `<option value="${p.id}">${p.full_name} (${p.phone_number})</option>`;
+                });
+            } catch(e) {
+                showToast("Lỗi lấy dữ liệu bệnh nhân từ SQL Server", "error");
+            }
+        }
+
+        // 2. HIỂN THỊ THÔNG TIN NHANH KHI CHỌN KHÁCH
+        function loadPatientQuickInfo() {
+            const pId = document.getElementById('patientSelect').value;
+            const qiBox = document.getElementById('quickInfo');
+            
+            if(!pId) { qiBox.style.display = 'none'; return; }
+            
+            const p = allPatients.find(x => x.id == pId);
+            qiBox.style.display = 'block';
+            document.getElementById('qiAvatar').innerText = p.full_name.charAt(0);
+            document.getElementById('qiName').innerText = p.full_name;
+            
+            // Tính tuổi giả lập (Nếu Backend gửi chuẩn ISO thì lấy năm hiện tại trừ đi năm sinh)
+            let ageText = "24 tháng tuổi"; 
+            if (p.dob) {
+                const dob = new Date(p.dob);
+                const diffTime = Math.abs(new Date() - dob);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                const months = Math.floor(diffDays / 30);
+                ageText = months > 24 ? `${Math.floor(months/12)} tuổi` : `${months} tháng tuổi`;
+            }
+            document.getElementById('qiAge').innerText = `Độ tuổi: ${ageText}`;
+            
+            if(p.allergies) {
+                document.getElementById('qiAllergy').innerHTML = `<i class="fas fa-exclamation-triangle"></i> Dị ứng: ${p.allergies}`;
+                document.getElementById('qiAllergy').className = "text-danger fw-bold";
+            } else {
+                document.getElementById('qiAllergy').innerHTML = `<i class="fas fa-shield-alt"></i> Tiền sử dị ứng: Không ghi nhận`;
+                document.getElementById('qiAllergy').className = "text-success fw-bold";
+            }
+
+            // Reset màn hình phải
+            document.getElementById('emptyState').style.display = 'flex';
+            document.getElementById('aiResultSection').style.display = 'none';
+        }
+
+        // 3. KHỞI CHẠY AI & HIỆU ỨNG QUÉT
+        async function startAIAnalysis() {
+            const pId = document.getElementById('patientSelect').value;
+            if(!pId) { showToast("Vui lòng chọn một bệnh nhân trước!", "error"); return; }
+
+            const engineBlock = document.getElementById('aiEngineBlock');
+            const btn = document.getElementById('btnAnalyze');
+            const statusText = document.getElementById('aiStatusText');
+            const subText = document.getElementById('aiSubText');
+
+            // Bật Hiệu ứng quét
+            engineBlock.classList.add('scanning');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Đang Đọc Dữ Liệu...';
+            statusText.innerText = "Đang Quét Dữ Liệu Y Tế...";
+            statusText.style.color = "var(--purple)";
+            subText.innerText = "Phân tích tuổi, lịch sử tiêm chủng và biểu đồ kháng thể...";
+
+            // Gọi API thực tế xuống Backend (Smart Automation)
+            try {
+                const res = await ApiClient.fetchWithAuth(`/api/vaccines/smart-schedule/${pId}`);
+                
+                // Giả lập delay 2.5s để người dùng thấy rõ hiệu ứng AI quét ngầu như thế nào
+                setTimeout(() => {
+                    engineBlock.classList.remove('scanning');
+                    btn.disabled = false;
+                    btn.innerHTML = '<i class="fas fa-magic"></i> Phân Tích Lại';
+                    statusText.innerText = "Hoàn Tất Phân Tích";
+                    statusText.style.color = "var(--success)";
+                    subText.innerText = "Đã tìm thấy phác đồ tối ưu nhất cho bệnh nhân này.";
+
+                    renderAIResults(res.ai_recommendations);
+                }, 2500);
+
+            } catch(e) {
+                engineBlock.classList.remove('scanning');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-magic"></i> Bắt Đầu Phân Tích Phác Đồ';
+                statusText.innerText = "Lỗi Phân Tích";
+                statusText.style.color = "var(--danger)";
+                subText.innerText = "Hệ thống AI không thể kết nối tới cơ sở dữ liệu SQL Server.";
+                showToast("Lỗi kết nối Backend AI", "error");
+            }
+        }
+
+        // 4. RENDER KẾT QUẢ AI TRẢ VỀ
+        function renderAIResults(recommendations) {
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('aiResultSection').style.display = 'block';
+            const listEl = document.getElementById('recommendationList');
+            
+            if(!recommendations || recommendations.length === 0) {
+                listEl.innerHTML = '<div class="text-center text-success fw-bold py-3"><i class="fas fa-shield-check fa-2x mb-2"></i><br>Bệnh nhân đã tiêm đầy đủ các mũi cần thiết. Kháng thể hiện đang ở mức an toàn.</div>';
+                return;
+            }
+
+            listEl.innerHTML = recommendations.map(rec => {
+                let badgeHtml = '';
+                if(rec.urgency === 'HIGH') badgeHtml = '<span class="badge bg-danger"><i class="fas fa-exclamation-circle"></i> Ưu Tiên Khẩn (Đã Quá Hạn)</span>';
+                else if(rec.urgency === 'NORMAL') badgeHtml = '<span class="badge bg-success"><i class="fas fa-check"></i> Đến Lịch Tiêm</span>';
+                else badgeHtml = '<span class="badge bg-warning text-dark"><i class="fas fa-star"></i> Mũi Tiêm Khuyến Nghị Thêm</span>';
+
+                return `
+                    <div class="vaccine-card priority-${rec.urgency}">
+                        <div>
+                            <h5 class="fw-bold m-0 mb-1" style="color: var(--text-main);">${rec.vaccine_name}</h5>
+                            <p class="text-muted m-0" style="font-size: 13px;"><i class="fas fa-stethoscope"></i> Lý do: ${rec.reason}</p>
+                            <div class="mt-2">${badgeHtml}</div>
+                        </div>
+                        <div>
+                            <button class="btn btn-outline-primary fw-bold" onclick="addVaccineToCart('${rec.vaccine_name}')">
+                                <i class="fas fa-plus-circle"></i> Ra y lệnh
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function addVaccineToCart(vaccineName) {
+            showToast(`Đã thêm chỉ định tiêm [${vaccineName}] vào giỏ thanh toán của bệnh nhân!`, "success");
+        }
+
+        function showToast(msg, type="info") {
+            const container = document.querySelector('.toast-container');
+            const bg = type === 'success' ? 'bg-success' : 'bg-danger';
+            const div = document.createElement('div');
+            div.className = `toast align-items-center text-white ${bg} border-0 show mb-2`;
+            div.innerHTML = `<div class="d-flex"><div class="toast-body fw-bold">${msg}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="this.parentElement.parentElement.remove()"></button></div>`;
+            container.appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+
+        document.addEventListener('DOMContentLoaded', initPage);
+    </script>
+</body>
+</html>

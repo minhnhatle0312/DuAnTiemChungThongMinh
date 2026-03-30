@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phòng Tiêm Chủng (Nurse Station) - SVMS Pro</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <script src="../assets/js/api_client.js"></script>
+
+    <style>
+        :root[data-theme="light"] {
+            --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #3b82f6;
+            --bg-body: #f1f5f9; --bg-glass: rgba(255, 255, 255, 0.85); --bg-sidebar: #0f172a;
+            --text-main: #1e293b; --text-muted: #64748b; --border-glass: rgba(255,255,255,0.6);
+            --shadow-glass: 0 10px 40px rgba(0,0,0,0.04);
+            --danger: #ef4444; --warning: #f59e0b; --success: #10b981; --pink: #ec4899;
+        }
+        
+        body { font-family: 'Inter', sans-serif; background: var(--bg-body); color: var(--text-main); margin: 0; overflow-x: hidden; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: var(--primary-light); border-radius: 10px; }
+
+        /* ================= SIDEBAR ================= */
+        .sidebar { position: fixed; width: 260px; height: 100vh; background: var(--bg-sidebar); color: white; z-index: 100; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+        .sidebar-logo { font-size: 22px; font-weight: 800; color: #60a5fa; text-decoration: none; }
+        .sidebar-menu { list-style: none; padding: 15px 10px; margin: 0; flex: 1; overflow-y: auto; }
+        .sidebar-menu a { display: flex; align-items: center; gap: 15px; padding: 12px 15px; color: #cbd5e1; text-decoration: none; border-radius: 12px; font-weight: 500; margin-bottom: 5px; transition: 0.3s;}
+        .sidebar-menu a:hover, .sidebar-menu a.active { background: var(--pink); color: white; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3); }
+
+        /* ================= MAIN CONTENT ================= */
+        .main-content { margin-left: 260px; padding: 25px 35px; min-height: 100vh; }
+        .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; background: var(--bg-glass); backdrop-filter: blur(10px); padding: 15px 25px; border-radius: 16px; box-shadow: var(--shadow-glass); border: 1px solid var(--border-glass);}
+        
+        .glass-panel { background: var(--bg-glass); backdrop-filter: blur(20px); border-radius: 16px; padding: 25px; box-shadow: var(--shadow-glass); border: 1px solid var(--border-glass); margin-bottom: 25px; }
+        .section-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; color: var(--pink); }
+
+        /* ================= HÀNG ĐỢI & CHECKLIST ================= */
+        .queue-item { background: rgba(125,125,125,0.05); border: 1px solid var(--border-glass); border-radius: 12px; padding: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; display: flex; justify-content: space-between; align-items: center;}
+        .queue-item:hover, .queue-item.active { background: rgba(236, 72, 153, 0.1); border-color: var(--pink); transform: translateX(5px); }
+        .queue-item.active .fw-bold { color: var(--pink); }
+
+        .checklist-box { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+        .form-check-label { font-weight: 600; color: var(--text-main); font-size: 14px; cursor: pointer; }
+        .form-check-input:checked { background-color: var(--success); border-color: var(--success); }
+
+        .scanner-box { background: #0f172a; color: white; border-radius: 12px; padding: 20px; text-align: center; position: relative; overflow: hidden;}
+        .scanner-line { position: absolute; width: 100%; height: 2px; background: var(--danger); top: 0; left: 0; box-shadow: 0 0 10px var(--danger); animation: scan 2s infinite linear; display: none;}
+        @keyframes scan { 0% { top: 0; } 50% { top: 100%; } 100% { top: 0; } }
+
+        .btn-gradient { background: linear-gradient(135deg, var(--pink), #be185d); color: white; border: none; padding: 12px 25px; border-radius: 10px; font-weight: 700; transition: 0.3s; width: 100%; font-size: 16px;}
+        .btn-gradient:hover { box-shadow: 0 10px 20px rgba(236, 72, 153, 0.3); transform: translateY(-2px); color: white;}
+        .btn-gradient:disabled { background: #cbd5e1; cursor: not-allowed; transform: none; box-shadow: none; color: white;}
+
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div class="sidebar-header"><a href="admin_dashboard.html" class="sidebar-logo"><i class="fas fa-shield-virus"></i> SVMS Pro</a></div>
+        <ul class="sidebar-menu">
+            <li><a href="admin_dashboard.html"><i class="fas fa-chart-pie fa-fw"></i> Quay lại Bảng điều khiển</a></li>
+            <div class="mt-4 mb-2 ms-3 text-uppercase" style="font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 1px;">Khu Vực Tiêm Chủng</div>
+            <li><a href="#" class="active"><i class="fas fa-syringe fa-fw"></i> Phòng Tiêm & Điều dưỡng</a></li>
+            <li><a href="kho_vacxin.html"><i class="fas fa-snowflake fa-fw"></i> Lấy thuốc từ Kho lạnh</a></li>
+        </ul>
+    </aside>
+
+    <main class="main-content">
+        <div class="top-header">
+            <div>
+                <h3 class="m-0 fw-bold" style="color: var(--pink);"><i class="fas fa-heartbeat"></i> Trạm Điều Dưỡng (Nurse Station)</h3>
+                <span class="text-muted" style="font-size: 13px;">Thực hiện an toàn tiêm chủng "3 Tra, 5 Đối"</span>
+            </div>
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-success" style="padding: 10px; font-size: 13px;"><i class="fas fa-thermometer-half"></i> Tủ bảo quản: 4.5°C (An toàn)</span>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-5">
+                <div class="glass-panel" style="height: calc(100vh - 120px);">
+                    <div class="section-title"><i class="fas fa-users"></i> Bệnh Nhân Chờ Tiêm</div>
+                    <div class="search-box mb-3">
+                        <input type="text" class="form-control" placeholder="Tìm tên bệnh nhân..." style="background: rgba(125,125,125,0.05); border: 1px solid var(--border-glass);">
+                    </div>
+                    
+                    <div id="injectionQueue" style="max-height: calc(100vh - 250px); overflow-y: auto; padding-right: 5px;">
+                        <div class="text-center py-5 text-muted"><div class="spinner-border text-pink"></div><br>Đang tải hàng đợi...</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-7">
+                <div id="emptyState" class="glass-panel text-center" style="height: calc(100vh - 120px); display: flex; flex-direction: column; justify-content: center; align-items: center;">
+                    <i class="fas fa-syringe text-muted" style="font-size: 80px; opacity: 0.2; margin-bottom: 20px;"></i>
+                    <h4 class="text-muted fw-bold">Phòng Tiêm Đang Trống</h4>
+                    <p class="text-muted">Nhấn gọi bệnh nhân từ danh sách chờ để bắt đầu quy trình tiêm.</p>
+                </div>
+
+                <div id="injectionProcess" style="display: none;">
+                    
+                    <div class="glass-panel position-relative">
+                        <h4 class="fw-bold m-0" id="patName">Tên Bệnh Nhân</h4>
+                        <p class="text-muted mb-3">Mã Lịch: <strong class="text-primary" id="aptId">APT-XXX</strong></p>
+                        
+                        <div class="p-3 rounded mb-3" style="background: rgba(236, 72, 153, 0.05); border: 1px dashed var(--pink);">
+                            <span class="text-muted" style="font-size: 12px; text-transform: uppercase; font-weight: 700;">Chỉ định từ Bác sĩ:</span>
+                            <h5 class="fw-bold text-pink mt-1 mb-0" id="vaccineName"><i class="fas fa-prescription-bottle-alt"></i> Vắc-xin Phế Cầu PCV13</h5>
+                        </div>
+                    </div>
+
+                    <div class="glass-panel">
+                        <div class="section-title"><i class="fas fa-shield-alt"></i> Bảng Kiểm An Toàn "3 Tra 5 Đối"</div>
+                        
+                        <div class="checklist-box">
+                            <div class="form-check mb-2">
+                                <input class="form-check-input safety-check" type="checkbox" id="check1" onchange="validateInjection()">
+                                <label class="form-check-label" for="check1">Đã đối chiếu Tên, Tuổi bệnh nhân đúng với Y lệnh</label>
+                            </div>
+                            <div class="form-check mb-2">
+                                <input class="form-check-input safety-check" type="checkbox" id="check2" onchange="validateInjection()">
+                                <label class="form-check-label" for="check2">Đã kiểm tra chất lượng lọ thuốc (Không vẩn đục, không hết hạn)</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input safety-check" type="checkbox" id="check3" onchange="validateInjection()">
+                                <label class="form-check-label" for="check3">Đã giải thích cho khách hàng về loại vắc-xin và phản ứng phụ</label>
+                            </div>
+                        </div>
+
+                        <div class="scanner-box mb-4">
+                            <div class="scanner-line" id="scannerLine"></div>
+                            <i class="fas fa-barcode fa-3x mb-2" style="color: rgba(255,255,255,0.5);"></i>
+                            <h6 class="fw-bold">Quét mã Lô (Batch Barcode) trên lọ vắc-xin</h6>
+                            
+                            <div class="input-group mt-3 mx-auto" style="max-width: 300px;">
+                                <input type="text" class="form-control text-center fw-bold" id="batchInput" placeholder="Bấm vào đây & Quét mã..." onkeyup="validateInjection()">
+                                <button class="btn btn-primary" onclick="mockScanBarcode()"><i class="fas fa-camera"></i></button>
+                            </div>
+                        </div>
+
+                        <button class="btn-gradient" id="btnInject" disabled onclick="confirmInjection()">
+                            <i class="fas fa-check-circle"></i> Xác Nhận Đã Tiêm & Cập Nhật Hồ Sơ
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast-container"></div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        ApiClient.requireLogin();
+        let waitingQueue = [];
+        let currentApt = null;
+
+        // 1. TẢI HÀNG ĐỢI NHỮNG NGƯỜI ĐÃ KHÁM XONG, CHỜ TIÊM
+        async function loadInjectionQueue() {
+            try {
+                // Tạm dùng API Reception nhưng chỉ lọc trạng thái WAITING_INJECTION hoặc CONFIRMED
+                const res = await ApiClient.fetchWithAuth('/api/reception/appointments');
+                
+                // Trong thực tế sẽ lọc status = 'WAITING_INJECTION' (Sau khi bác sĩ khám xong)
+                // Ở đây demo nên ta lấy cả CONFIRMED
+                waitingQueue = res.appointments.filter(a => a.status === 'CONFIRMED' || a.status === 'WAITING_INJECTION' || a.status === 'Đã xác nhận');
+                
+                const listEl = document.getElementById('injectionQueue');
+                if(waitingQueue.length === 0) {
+                    listEl.innerHTML = `<div class="text-center py-5 text-muted"><i class="fas fa-check-circle fa-3x mb-3 text-success"></i><br>Không có bệnh nhân nào đang chờ tiêm.</div>`;
+                    return;
+                }
+
+                listEl.innerHTML = waitingQueue.map(a => `
+                    <div class="queue-item" onclick="selectPatient('${a.id}', this)">
+                        <div>
+                            <div class="fw-bold" style="font-size: 15px;">${a.patient_name}</div>
+                            <div class="text-muted" style="font-size: 12px;"><i class="fas fa-prescription-bottle"></i> ${a.vaccine_name}</div>
+                        </div>
+                        <span class="badge bg-warning text-dark"><i class="fas fa-clock"></i> Đang chờ</span>
+                    </div>
+                `).join('');
+            } catch(e) {
+                document.getElementById('injectionQueue').innerHTML = `<div class="alert alert-danger">Lỗi tải dữ liệu hàng đợi.</div>`;
+            }
+        }
+
+        // 2. CHỌN BỆNH NHÂN ĐỂ TIÊM
+        function selectPatient(aptId, element) {
+            document.querySelectorAll('.queue-item').forEach(el => el.classList.remove('active'));
+            element.classList.add('active');
+
+            currentApt = waitingQueue.find(a => a.id === aptId);
+            
+            document.getElementById('emptyState').style.display = 'none';
+            document.getElementById('injectionProcess').style.display = 'block';
+
+            document.getElementById('patName').innerText = currentApt.patient_name;
+            document.getElementById('aptId').innerText = currentApt.id;
+            document.getElementById('vaccineName').innerHTML = `<i class="fas fa-prescription-bottle-alt"></i> ${currentApt.vaccine_name}`;
+            
+            // Reset Checklist & Máy quét
+            document.querySelectorAll('.safety-check').forEach(cb => cb.checked = false);
+            document.getElementById('batchInput').value = '';
+            validateInjection();
+        }
+
+        // 3. MÔ PHỎNG MÁY QUÉT MÃ VẠCH (BARCODE SCANNER)
+        function mockScanBarcode() {
+            const line = document.getElementById('scannerLine');
+            line.style.display = 'block';
+            
+            setTimeout(() => {
+                // Tạo mã lô giả lập ngẫu nhiên
+                const mockBatch = "LOT-" + Math.floor(1000 + Math.random() * 9000);
+                document.getElementById('batchInput').value = mockBatch;
+                line.style.display = 'none';
+                
+                showToast(`Đã nhận diện mã lô: ${mockBatch}`, "success");
+                validateInjection();
+            }, 1000);
+        }
+
+        // 4. KIỂM TRA ĐIỀU KIỆN (VALIDATION 3 TRA 5 ĐỐI)
+        function validateInjection() {
+            const checks = document.querySelectorAll('.safety-check');
+            let allChecked = true;
+            checks.forEach(cb => { if(!cb.checked) allChecked = false; });
+            
+            const batch = document.getElementById('batchInput').value.trim();
+            const btn = document.getElementById('btnInject');
+
+            if(allChecked && batch.length > 3) {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-check-circle"></i> Xác Nhận Đã Tiêm & Cập Nhật Hồ Sơ';
+            } else {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-lock"></i> Vui lòng hoàn tất Bảng kiểm và Quét mã Lô';
+            }
+        }
+
+        // 5. KẾT THÚC QUY TRÌNH TIÊM & CẬP NHẬT DB
+        async function confirmInjection() {
+            const btn = document.getElementById('btnInject');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang đồng bộ CSDL...';
+            btn.disabled = true;
+
+            const batchCode = document.getElementById('batchInput').value;
+
+            try {
+                // 1. Chuyển trạng thái Lịch hẹn sang COMPLETED
+                await ApiClient.fetchWithAuth(`/api/admin/appointments/${currentApt.id}/status`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ status: "COMPLETED" })
+                });
+
+                // 2. Cập nhật Medical Core (Lưu mã Lô vào Hồ sơ Y tế)
+                await ApiClient.fetchWithAuth(`/api/admin/appointments/${currentApt.id}/clinical`, {
+                    method: 'POST',
+                    body: JSON.stringify({ 
+                        batch_injected_id: batchCode,
+                        injected_at: new Date().toISOString(),
+                        post_injection_reactions: "Chưa ghi nhận" // Trạng thái mặc định
+                    })
+                });
+
+                showToast("Đã ghi nhận mũi tiêm thành công! Chuyển khách ra khu vực Theo dõi.", "success");
+                
+                // Trở về màn hình trống
+                document.getElementById('injectionProcess').style.display = 'none';
+                document.getElementById('emptyState').style.display = 'flex';
+                currentApt = null;
+                
+                // Load lại hàng đợi
+                loadInjectionQueue();
+
+            } catch (error) {
+                showToast("Lỗi đồng bộ hệ thống: " + error.message, "error");
+                btn.innerHTML = '<i class="fas fa-check-circle"></i> Xác Nhận Lại';
+                btn.disabled = false;
+            }
+        }
+
+        function showToast(msg, type="info") {
+            const container = document.querySelector('.toast-container');
+            const bg = type === 'success' ? 'bg-success' : 'bg-danger';
+            const div = document.createElement('div');
+            div.className = `toast align-items-center text-white ${bg} border-0 show mb-2`;
+            div.innerHTML = `<div class="d-flex"><div class="toast-body fw-bold">${msg}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="this.parentElement.parentElement.remove()"></button></div>`;
+            container.appendChild(div);
+            setTimeout(() => div.remove(), 3000);
+        }
+
+        document.addEventListener('DOMContentLoaded', loadInjectionQueue);
+    </script>
+</body>
+</html>

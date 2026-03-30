@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đặt Lịch Tiêm Chủng - SVMS Pro</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script src="../assets/js/api_client.js"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #3b82f6;
+            --bg-body: #f8fafc; --bg-glass: rgba(255, 255, 255, 0.9);
+            --text-main: #1e293b; --text-muted: #64748b;
+            --border-glass: rgba(255,255,255,0.6);
+            --success: #10b981; --warning: #f59e0b;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: url('https://images.unsplash.com/photo-1579684385127-1ef15d508118?ixlib=rb-4.0.3&auto=format&fit=crop&w=2000&q=80') center/cover fixed;
+            color: var(--text-main); margin: 0; min-height: 100vh;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        
+        /* Phủ một lớp màu xanh mờ lên ảnh nền cho đẹp */
+        body::before {
+            content: ''; position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(37,99,235,0.8) 0%, rgba(15,23,42,0.9) 100%);
+            z-index: -1;
+        }
+
+        /* ================= BỐ CỤC FORM ĐẶT LỊCH ================= */
+        .booking-container {
+            width: 100%; max-width: 900px; margin: 40px auto;
+            background: var(--bg-glass); backdrop-filter: blur(25px);
+            border-radius: 24px; box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+            border: 1px solid var(--border-glass); overflow: hidden;
+            display: flex; flex-direction: column;
+        }
+
+        /* ================= HEADER & TRẠNG THÁI BƯỚC ================= */
+        .booking-header { background: white; padding: 20px 40px; border-bottom: 1px solid #e2e8f0; text-align: center; }
+        .booking-header h2 { font-weight: 800; color: var(--primary-dark); margin: 0; font-size: 24px; }
+        
+        .stepper { display: flex; justify-content: space-between; margin-top: 25px; position: relative; }
+        .stepper::before { content: ''; position: absolute; top: 15px; left: 10%; right: 10%; height: 2px; background: #e2e8f0; z-index: 1; }
+        .step { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 8px; width: 25%; }
+        .step-circle { width: 32px; height: 32px; border-radius: 50%; background: #e2e8f0; color: var(--text-muted); display: flex; align-items: center; justify-content: center; font-weight: 700; transition: 0.4s; border: 3px solid white;}
+        .step.active .step-circle { background: var(--primary); color: white; box-shadow: 0 0 0 4px rgba(37,99,235,0.2); }
+        .step.completed .step-circle { background: var(--success); color: white; }
+        .step-label { font-size: 12px; font-weight: 600; color: var(--text-muted); text-transform: uppercase;}
+        .step.active .step-label { color: var(--primary); }
+
+        /* ================= KHUNG NỘI DUNG TỪNG BƯỚC ================= */
+        .booking-body { padding: 40px; position: relative; min-height: 400px; }
+        .step-content { display: none; animation: slideIn 0.4s ease; }
+        .step-content.active { display: block; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+        .form-label { font-weight: 600; font-size: 13px; color: var(--text-main); margin-bottom: 8px; }
+        .form-control, .form-select { border-radius: 12px; border: 2px solid #e2e8f0; padding: 12px 15px; box-shadow: none !important; transition: 0.3s; }
+        .form-control:focus, .form-select:focus { border-color: var(--primary); }
+
+        /* Lưới chọn giờ (Time Slots) */
+        .time-slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 10px; margin-top: 15px; }
+        .time-slot { background: white; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; transition: 0.2s; font-weight: 600; color: var(--text-main); }
+        .time-slot:hover { border-color: var(--primary); color: var(--primary); }
+        .time-slot.selected { background: var(--primary); color: white; border-color: var(--primary); box-shadow: 0 4px 10px rgba(37,99,235,0.3); transform: translateY(-2px); }
+        .time-slot.full { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; text-decoration: line-through; border-color: #e2e8f0; }
+
+        /* ================= FOOTER ĐIỀU HƯỚNG ================= */
+        .booking-footer { background: rgba(248,250,252,0.8); padding: 20px 40px; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; }
+        .btn-custom { padding: 12px 25px; border-radius: 12px; font-weight: 600; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px; border: none; }
+        .btn-prev { background: white; color: var(--text-main); border: 1px solid #cbd5e1; }
+        .btn-prev:hover { background: #f1f5f9; }
+        .btn-next { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; }
+        .btn-next:hover { box-shadow: 0 10px 20px rgba(37,99,235,0.3); transform: translateY(-2px); color: white;}
+
+        /* Khung QR Code hoàn tất */
+        .success-box { text-align: center; }
+        .qr-container { background: white; padding: 20px; border-radius: 20px; display: inline-block; margin: 20px 0; border: 2px dashed var(--primary); }
+        
+        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+    </style>
+</head>
+<body>
+
+    <div class="booking-container">
+        
+        <div class="booking-header">
+            <h2><i class="fas fa-shield-virus text-primary"></i> Cổng Đặt Lịch Trực Tuyến</h2>
+            
+            <div class="stepper">
+                <div class="step active" id="step-nav-1">
+                    <div class="step-circle">1</div>
+                    <div class="step-label">Dịch Vụ</div>
+                </div>
+                <div class="step" id="step-nav-2">
+                    <div class="step-circle">2</div>
+                    <div class="step-label">Thời Gian</div>
+                </div>
+                <div class="step" id="step-nav-3">
+                    <div class="step-circle">3</div>
+                    <div class="step-label">Thông Tin</div>
+                </div>
+                <div class="step" id="step-nav-4">
+                    <div class="step-circle"><i class="fas fa-check"></i></div>
+                    <div class="step-label">Hoàn Tất</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="booking-body">
+            
+            <div class="step-content active" id="step-1">
+                <h4 class="fw-bold mb-4"><i class="fas fa-clinic-medical text-primary"></i> Chọn dịch vụ tiêm chủng</h4>
+                
+                <div class="mb-4">
+                    <label class="form-label">Trung tâm Tiêm chủng gần bạn nhất</label>
+                    <select class="form-select" id="centerSelect">
+                        <option value="">-- Đang tải danh sách Trung tâm... --</option>
+                    </select>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Loại Vắc-xin muốn đăng ký</label>
+                    <select class="form-select" id="vaccineSelect">
+                        <option value="">-- Đang tải danh sách Vắc-xin... --</option>
+                    </select>
+                </div>
+
+                <div class="alert alert-info mt-4" style="border-radius: 12px; font-size: 13px;">
+                    <i class="fas fa-robot"></i> <strong>SVMS AI:</strong> Nếu bạn không rõ nên tiêm mũi nào, bác sĩ sẽ tư vấn lại khi bạn đến khám sàng lọc.
+                </div>
+            </div>
+
+            <div class="step-content" id="step-2">
+                <h4 class="fw-bold mb-4"><i class="fas fa-calendar-alt text-primary"></i> Chọn thời gian mong muốn</h4>
+                
+                <div class="mb-4">
+                    <label class="form-label">Ngày hẹn tiêm</label>
+                    <input type="date" class="form-control" id="aptDate" onchange="generateTimeSlots()">
+                </div>
+
+                <div>
+                    <label class="form-label">Khung giờ có sẵn</label>
+                    <div class="time-slots" id="timeSlotsContainer">
+                        <div class="text-muted" style="grid-column: 1 / -1; font-size: 13px;">Vui lòng chọn ngày để xem các khung giờ trống.</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="step-content" id="step-3">
+                <h4 class="fw-bold mb-4"><i class="fas fa-user-edit text-primary"></i> Thông tin Người tiêm</h4>
+                
+                <div class="row">
+                    <div class="col-md-12 mb-3">
+                        <label class="form-label">Họ và Tên</label>
+                        <input type="text" class="form-control" id="patName" placeholder="Nhập họ tên đầy đủ...">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Số điện thoại</label>
+                        <input type="tel" class="form-control" id="patPhone" placeholder="SĐT để nhận mã QR...">
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label">Ngày sinh</label>
+                        <input type="date" class="form-control" id="patDob">
+                    </div>
+                </div>
+
+                <div class="glass-panel mt-3 p-3" style="background: rgba(16, 185, 129, 0.05); border: 1px dashed var(--success);">
+                    <h6 class="fw-bold text-success mb-2">Xác nhận lịch hẹn:</h6>
+                    <ul class="mb-0 text-muted" style="font-size: 13px; line-height: 1.8;">
+                        <li>Vắc xin: <strong id="summaryVaccine">-</strong></li>
+                        <li>Tại: <strong id="summaryCenter">-</strong></li>
+                        <li>Lúc: <strong id="summaryTime">-</strong></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="step-content" id="step-4">
+                <div class="success-box">
+                    <i class="fas fa-check-circle text-success" style="font-size: 60px; margin-bottom: 20px;"></i>
+                    <h3 class="fw-bold text-primary-dark">Đặt Lịch Thành Công!</h3>
+                    <p class="text-muted">Lưu lại mã QR này và quét tại máy Kiosk khi đến phòng khám để lấy số tự động.</p>
+                    
+                    <div class="qr-container" id="qrcode"></div>
+                    
+                    <h4 class="fw-bold text-primary" id="finalAptId">APT-XXXXX</h4>
+                    
+                    <div class="mt-4">
+                        <button class="btn btn-light fw-bold" onclick="window.location.reload()"><i class="fas fa-home"></i> Về Trang chủ</button>
+                        <button class="btn btn-primary fw-bold" onclick="window.print()"><i class="fas fa-download"></i> Lưu Phiếu Hẹn</button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="booking-footer" id="bookingFooter">
+            <button class="btn-custom btn-prev" id="btnPrev" onclick="nextStep(-1)" style="visibility: hidden;">
+                <i class="fas fa-arrow-left"></i> Quay lại
+            </button>
+            <button class="btn-custom btn-next" id="btnNext" onclick="nextStep(1)">
+                Tiếp tục <i class="fas fa-arrow-right"></i>
+            </button>
+        </div>
+
+    </div>
+
+    <div class="toast-container"></div>
+
+    <script>
+        let currentStep = 1;
+        let selectedTime = null;
+        let loggedInUserId = 1; // Giả lập User ID nếu khách đã login
+
+        // 1. KHỞI TẠO DỮ LIỆU TỪ API
+        async function initBooking() {
+            // Chặn người dùng chọn ngày quá khứ
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('aptDate').setAttribute('min', today);
+
+            try {
+                // Kéo API Trung tâm và Vắc xin (Public API không cần Auth)
+                const [centerRes, vaccineRes] = await Promise.all([
+                    fetch('http://localhost:8002/api/centers').then(res => res.json()),
+                    fetch('http://localhost:8002/api/admin/vaccine-catalog').then(res => res.json())
+                ]);
+
+                // Đổ vào Select Trung tâm
+                const cSelect = document.getElementById('centerSelect');
+                if (centerRes.centers && centerRes.centers.length > 0) {
+                    cSelect.innerHTML = centerRes.centers.map(c => 
+                        `<option value="${c.id}">${c.name} - ${c.address}</option>`
+                    ).join('');
+                } else {
+                    cSelect.innerHTML = '<option value="">Không có trung tâm nào</option>';
+                }
+
+                // Đổ vào Select Vắc xin
+                const vSelect = document.getElementById('vaccineSelect');
+                if (vaccineRes.vaccines && vaccineRes.vaccines.length > 0) {
+                    vSelect.innerHTML = vaccineRes.vaccines.map(v => 
+                        `<option value="${v.id}">${v.name} (${(v.price || 0).toLocaleString('vi-VN')}đ)</option>`
+                    ).join('');
+                } else {
+                    vSelect.innerHTML = '<option value="">Không có vắc xin nào</option>';
+                }
+
+            } catch (error) {
+                console.error("Init Error:", error);
+                showToast("Không thể tải dữ liệu hệ thống. Vui lòng liên hệ: 0901234567", "error");
+            }
+        }
+
+        // 2. ĐIỀU HƯỚNG CÁC BƯỚC (WIZARD LOGIC)
+        function nextStep(direction) {
+            // Validate trước khi đi tiếp
+            if (direction === 1) {
+                if (currentStep === 1) {
+                    if (!document.getElementById('centerSelect').value || !document.getElementById('vaccineSelect').value) {
+                        showToast("Vui lòng chọn đầy đủ Trung tâm và Vắc-xin", "error"); return;
+                    }
+                }
+                if (currentStep === 2) {
+                    if (!document.getElementById('aptDate').value || !selectedTime) {
+                        showToast("Vui lòng chọn Ngày và Khung giờ", "error"); return;
+                    }
+                    // Đổ dữ liệu sang Bước 3 để Review
+                    const vSelect = document.getElementById('vaccineSelect');
+                    const cSelect = document.getElementById('centerSelect');
+                    document.getElementById('summaryVaccine').innerText = vSelect.options[vSelect.selectedIndex].text;
+                    document.getElementById('summaryCenter').innerText = cSelect.options[cSelect.selectedIndex].text;
+                    document.getElementById('summaryTime').innerText = `${selectedTime} - Ngày ${document.getElementById('aptDate').value}`;
+                }
+                if (currentStep === 3) {
+                    if (!document.getElementById('patName').value || !document.getElementById('patPhone').value) {
+                        showToast("Vui lòng điền đủ Họ tên và SĐT", "error"); return;
+                    }
+                    submitBooking(); // Gọi API Lưu Database
+                    return; // Chờ API trả về mới nhảy sang Bước 4
+                }
+            }
+
+            // Đổi UI Bước
+            document.getElementById(`step-${currentStep}`).classList.remove('active');
+            document.getElementById(`step-nav-${currentStep}`).classList.remove('active');
+            if(direction === 1) document.getElementById(`step-nav-${currentStep}`).classList.add('completed');
+
+            currentStep += direction;
+
+            document.getElementById(`step-${currentStep}`).classList.add('active');
+            document.getElementById(`step-nav-${currentStep}`).classList.add('active');
+
+            // Ẩn hiện nút điều hướng
+            document.getElementById('btnPrev').style.visibility = currentStep === 1 ? 'hidden' : 'visible';
+            document.getElementById('btnNext').innerHTML = currentStep === 3 ? 'Xác nhận Đặt lịch <i class="fas fa-check"></i>' : 'Tiếp tục <i class="fas fa-arrow-right"></i>';
+            if (currentStep === 4) document.getElementById('bookingFooter').style.display = 'none';
+        }
+
+        // 3. TẠO KHUNG GIỜ GIẢ LẬP KHI CHỌN NGÀY
+        function generateTimeSlots() {
+            const container = document.getElementById('timeSlotsContainer');
+            container.innerHTML = '';
+            const hours = ["08:00", "09:00", "10:00", "11:00", "13:30", "14:30", "15:30", "16:30"];
+            selectedTime = null;
+
+            hours.forEach(time => {
+                // Random 1 vài khung giờ bị Full để trông thật hơn
+                const isFull = Math.random() > 0.8;
+                const div = document.createElement('div');
+                div.className = `time-slot ${isFull ? 'full' : ''}`;
+                div.innerText = isFull ? time + ' (Hết)' : time;
+                
+                if (!isFull) {
+                    div.onclick = function() {
+                        document.querySelectorAll('.time-slot').forEach(el => el.classList.remove('selected'));
+                        this.classList.add('selected');
+                        selectedTime = time;
+                    };
+                }
+                container.appendChild(div);
+            });
+        }
+
+        // 4. GỬI DATA XUỐNG BACKEND (SQL SERVER)
+        async function submitBooking() {
+            const btn = document.getElementById('btnNext');
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xử lý...';
+            btn.disabled = true;
+
+            const aptId = "APT-" + Date.now().toString().slice(-6); // Tạo ID Ngẫu nhiên
+            
+            // Lấy Tọa độ ISO String kết hợp ngày và giờ
+            const dateVal = document.getElementById('aptDate').value;
+            const isoDateTime = `${dateVal}T${selectedTime}:00`;
+
+            const payload = {
+                id: aptId,
+                patient_id: loggedInUserId, // Tương lai: Lấy từ Auth Token hoặc tạo mới User
+                vaccine_id: parseInt(document.getElementById('vaccineSelect').value),
+                center_id: parseInt(document.getElementById('centerSelect').value),
+                scheduled_datetime: isoDateTime,
+                status: "PENDING_PAYMENT"
+            };
+
+            try {
+                // Gọi API POST tạo lịch
+                const response = await fetch('http://localhost:8002/api/admin/appointments', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    document.getElementById('finalAptId').innerText = aptId;
+                    
+                    // Tạo mã QR Code xịn xò
+                    new QRCode(document.getElementById("qrcode"), {
+                        text: aptId,
+                        width: 150, height: 150,
+                        colorDark : "#1e40af", colorLight : "#ffffff",
+                        correctLevel : QRCode.CorrectLevel.H
+                    });
+
+                    // Chuyển sang bước 4
+                    document.getElementById(`step-3`).classList.remove('active');
+                    document.getElementById(`step-nav-3`).classList.remove('active');
+                    document.getElementById(`step-nav-3`).classList.add('completed');
+                    currentStep = 4;
+                    document.getElementById(`step-4`).classList.add('active');
+                    document.getElementById(`step-nav-4`).classList.add('active');
+                    document.getElementById('bookingFooter').style.display = 'none';
+
+                    showToast("Đặt lịch thành công!", "success");
+                } else {
+                    const errData = await response.json();
+                    throw new Error(errData.detail || "Lỗi hệ thống, vui lòng thử lại!");
+                }
+            } catch (error) {
+                showToast(error.message, "error");
+                btn.innerHTML = 'Xác nhận Đặt lịch <i class="fas fa-check"></i>';
+                btn.disabled = false;
+            }
+        }
+
+        // TOAST UI
+        function showToast(msg, type="info") {
+            const container = document.querySelector('.toast-container');
+            const bg = type === 'success' ? 'bg-success' : 'bg-danger';
+            const div = document.createElement('div');
+            div.className = `toast align-items-center text-white ${bg} border-0 show mb-2`;
+            div.innerHTML = `<div class="d-flex"><div class="toast-body fw-bold">${msg}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="this.parentElement.parentElement.remove()"></button></div>`;
+            container.appendChild(div);
+            setTimeout(() => div.remove(), 4000);
+        }
+
+        // Khởi động
+        document.addEventListener('DOMContentLoaded', initBooking);
+    </script>
+</body>
+</html>
