@@ -1,0 +1,219 @@
+/* =========================================================
+   QUEUE MANAGEMENT STYLE – SVMS PRO
+========================================================= */
+
+/* =========================
+   QUEUE HEADER
+========================= */
+.queue-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.queue-title {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.queue-actions {
+    display: flex;
+    gap: 10px;
+}
+
+/* =========================
+   QUEUE TABS
+========================= */
+.queue-tabs {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 20px;
+}
+
+.queue-tab {
+    padding: 8px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-light);
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.queue-tab.active {
+    background: var(--primary);
+    color: #fff;
+}
+
+/* =========================
+   QUEUE GRID
+========================= */
+.queue-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 20px;
+}
+
+/* =========================
+   QUEUE CARD
+========================= */
+.queue-card {
+    background: var(--bg-white);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+
+.queue-card.next {
+    border: 2px solid var(--primary);
+}
+
+.queue-card.processing {
+    border: 2px solid var(--warning);
+}
+
+.queue-card.done {
+    opacity: 0.6;
+}
+
+/* =========================
+   QUEUE NUMBER
+========================= */
+.queue-number {
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 5px;
+}
+
+/* =========================
+   PATIENT INFO
+========================= */
+.queue-patient {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.queue-vaccine {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 2px;
+}
+
+/* =========================
+   QUEUE STATUS
+========================= */
+.queue-status {
+    margin-top: 10px;
+}
+
+.queue-status .badge {
+    font-size: 12px;
+}
+
+/* =========================
+   QUEUE FOOTER
+========================= */
+.queue-footer {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 15px;
+}
+
+.queue-time {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* =========================
+   QUEUE ACTION BUTTONS
+========================= */
+.queue-actions-btn {
+    display: flex;
+    gap: 6px;
+}
+
+.queue-actions-btn .btn {
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+/* =========================
+   QUEUE EMPTY STATE
+========================= */
+.queue-empty {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+/* =========================
+   QUEUE DISPLAY MODE (TV / KIOSK)
+========================= */
+.queue-display {
+    background: #000;
+    color: #fff;
+    height: 100vh;
+    padding: 30px;
+}
+
+.queue-display h1 {
+    font-size: 36px;
+    margin-bottom: 30px;
+}
+
+.queue-display-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 20px;
+}
+
+.queue-display-item {
+    background: #111;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+}
+
+.queue-display-item .number {
+    font-size: 42px;
+    font-weight: 700;
+    color: var(--info);
+}
+
+.queue-display-item .room {
+    font-size: 14px;
+    margin-top: 5px;
+}
+
+/* =========================
+   ANIMATION (NEXT PATIENT)
+========================= */
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(47,128,237,0.6); }
+    70% { box-shadow: 0 0 0 12px rgba(47,128,237,0); }
+    100% { box-shadow: 0 0 0 0 rgba(47,128,237,0); }
+}
+
+.queue-card.next {
+    animation: pulse 1.5s infinite;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+@media (max-width: 768px) {
+    .queue-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .queue-number {
+        font-size: 24px;
+    }
+}

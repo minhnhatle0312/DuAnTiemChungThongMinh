@@ -1,175 +1,229 @@
-import logging
-from datetime import datetime, timedelta
+"""
+scheduling.py
+-----------------
+Module điều phối lịch hẹn & ca làm cho SVMS Pro.
+
+Bao gồm:
+- Khung giờ làm việc (TimeSlot)
+- Ca làm việc (Shift)
+- Phòng / bàn tiêm (Room)
+- Lịch hẹn (Schedule)
+- Kiểm tra trùng lịch
+- Gợi ý slot trống
+"""
+
+from dataclasses import dataclass, field
+from datetime import datetime, date, time, timedelta
+from typing import List, Dict, Optional
+
 from sqlalchemy.orm import Session
-from sqlalchemy import func
+from models import Appointment, AppointmentStatus, User, UserRole
 
-# Import Models
-from database.models import Appointment, AppointmentStatus, PatientProfile, VaccineCatalog
-# Import Inventory để giữ chỗ thuốc khi đặt lịch
-from modules.inventory import InventoryService
+# ============================================================
+# 1. DATA CLASS CƠ BẢN
+# ============================================================
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("SchedulingService")
+
+@dataclass
+class TimeSlot:
+    start: time
+    end: time
+
+    def duration_minutes(self) -> int:
+        dt_start = datetime.combine(date.today(), self.start)
+        dt_end = datetime.combine(date.today(), self.end)
+        return int((dt_end - dt_start).total_seconds() / 60)
+
+
+@dataclass
+class Room:
+    id: int
+    name: str
+    room_type: str  # "SCREENING", "VACCINATION"
+    capacity: int = 1
+
+
+@dataclass
+class Shift:
+    staff_id: int
+    staff_name: str
+    role: UserRole
+    date: date
+    slot: TimeSlot
+
+
+@dataclass
+class ScheduleItem:
+    appointment_id: int
+    patient_name: str
+    staff_id: int
+    room_id: int
+    date: date
+    slot: TimeSlot
+    status: AppointmentStatus
+    created_at: datetime = field(default_factory=datetime.utcnow)
+
+
+# ============================================================
+# 2. SCHEDULING ENGINE
+# ============================================================
+
+
+class SchedulingEngine:
+
+    def __init__(self):
+        self.rooms: Dict[int, Room] = {}
+        self.shifts: List[Shift] = []
+        self.schedules: List[ScheduleItem] = []
+
+    # -------------------------------
+    # Quản lý phòng
+    # -------------------------------
+    def add_room(self, room: Room):
+        self.rooms[room.id] = room
+
+    # -------------------------------
+    # Thêm ca làm việc
+    # -------------------------------
+    def add_shift(self, shift: Shift):
+        self.shifts.append(shift)
+
+    # -------------------------------
+    # Kiểm tra trùng slot
+    # -------------------------------
+    def _is_overlap(self, slot1: TimeSlot, slot2: TimeSlot) -> bool:
+        return not (slot1.end <= slot2.start or slot2.end <= slot1.start)
+
+    # -------------------------------
+    # Kiểm tra staff rảnh
+    # -------------------------------
+    def is_staff_available(self, staff_id: int, date_: date, slot: TimeSlot) -> bool:
+        for s in self.schedules:
+            if s.staff_id == staff_id and s.date == date_:
+                if self._is_overlap(s.slot, slot):
+                    return False
+        return True
+
+    # -------------------------------
+    # Kiểm tra phòng rảnh
+    # -------------------------------
+    def is_room_available(self, room_id: int, date_: date, slot: TimeSlot) -> bool:
+        for s in self.schedules:
+            if s.room_id == room_id and s.date == date_:
+                if self._is_overlap(s.slot, slot):
+                    return False
+        return True
+
+    # -------------------------------
+    # Tạo lịch hẹn
+    # -------------------------------
+    def create_schedule(
+        self,
+        appointment: Appointment,
+        staff: User,
+        room_id: int,
+        date_: date,
+        slot: TimeSlot,
+    ) -> ScheduleItem:
+
+        if not self.is_staff_available(staff.id, date_, slot):
+            raise ValueError("Nhân viên không rảnh trong khung giờ này")
+
+        if not self.is_room_available(room_id, date_, slot):
+            raise ValueError("Phòng đã được sử dụng trong khung giờ này")
+
+        schedule = ScheduleItem(
+            appointment_id=appointment.id,
+            patient_name=appointment.patient.full_name,
+            staff_id=staff.id,
+            room_id=room_id,
+            date=date_,
+            slot=slot,
+            status=appointment.status,
+        )
+
+        self.schedules.append(schedule)
+        return schedule
+
+    # -------------------------------
+    # Hủy lịch
+    # -------------------------------
+    def cancel_schedule(self, appointment_id: int):
+        self.schedules = [
+            s for s in self.schedules if s.appointment_id != appointment_id
+        ]
+
+    # -------------------------------
+    # Lấy lịch theo ngày
+    # -------------------------------
+    def get_daily_schedule(self, date_: date) -> List[ScheduleItem]:
+        return [s for s in self.schedules if s.date == date_]
+
+    # -------------------------------
+    # Gợi ý slot trống
+    # -------------------------------
+    def suggest_slots(
+        self, staff_id: int, room_id: int, date_: date, slot_length_minutes: int = 15
+    ) -> List[TimeSlot]:
+
+        suggestions: List[TimeSlot] = []
+
+        # Giả sử giờ làm việc 08:00 – 17:00
+        start_time = time(8, 0)
+        end_time = time(17, 0)
+
+        current = datetime.combine(date_, start_time)
+        end_dt = datetime.combine(date_, end_time)
+
+        while current + timedelta(minutes=slot_length_minutes) <= end_dt:
+            slot = TimeSlot(
+                start=current.time(),
+                end=(current + timedelta(minutes=slot_length_minutes)).time(),
+            )
+
+            if self.is_staff_available(
+                staff_id, date_, slot
+            ) and self.is_room_available(room_id, date_, slot):
+                suggestions.append(slot)
+
+            current += timedelta(minutes=slot_length_minutes)
+
+        return suggestions
+
+
+# ============================================================
+# 3. SERVICE TÍCH HỢP DATABASE
+# ============================================================
+
 
 class SchedulingService:
-    """
-    Module Cốt lõi: Xếp lịch hẹn, Chống Overbooking và Tính toán phác đồ
-    """
-    
-    # Cấu hình giới hạn: Mỗi khung giờ (ví dụ 8:00 - 9:00) chỉ nhận tối đa 15 ca để tránh quá tải
-    MAX_PATIENTS_PER_HOUR = 15
 
-    @staticmethod
-    def get_available_slots(db: Session, target_date: str) -> dict:
-        """
-        Tìm các khung giờ còn trống trong ngày để hiển thị lên App cho Khách chọn.
-        """
-        logger.info(f"Đang kiểm tra công suất phòng khám ngày {target_date}...")
-        
-        # Giờ làm việc: 7:00 đến 17:00
-        working_hours = [f"{h:02d}:00" for h in range(7, 18)]
-        available_slots = []
+    def __init__(self, engine: SchedulingEngine):
+        self.engine = engine
 
-        # TƯƠNG LAI: Quét DB đếm số lượng Lịch hẹn (Appointments) trong từng khung giờ
-        # booked_counts = db.query(...).group_by(hour).all()
-        
-        # Giả lập data đếm số lượng đã đặt
-        mock_booked_data = {"07:00": 5, "08:00": 15, "09:00": 14, "10:00": 2}
+    def schedule_appointment(
+        self,
+        db: Session,
+        appointment_id: int,
+        staff_id: int,
+        room_id: int,
+        date_: date,
+        slot: TimeSlot,
+    ) -> ScheduleItem:
 
-        for time_slot in working_hours:
-            booked = mock_booked_data.get(time_slot, 0)
-            remaining = SchedulingService.MAX_PATIENTS_PER_HOUR - booked
-            
-            if remaining > 0:
-                available_slots.append({
-                    "time": time_slot,
-                    "remaining_spots": remaining,
-                    "status": "AVAILABLE" if remaining > 3 else "FILLING_FAST" # Báo đỏ nếu sắp hết chỗ
-                })
-            else:
-                available_slots.append({
-                    "time": time_slot,
-                    "remaining_spots": 0,
-                    "status": "FULL" # Khóa khung giờ này trên App
-                })
+        appointment = db.query(Appointment).get(appointment_id)
+        staff = db.query(User).get(staff_id)
 
-        return {"date": target_date, "slots": available_slots}
+        if not appointment or not staff:
+            raise ValueError("Không tìm thấy lịch hẹn hoặc nhân viên")
 
-    @staticmethod
-    def book_appointment(db: Session, patient_id: int, vaccine_id: str, scheduled_datetime: datetime) -> dict:
-        """
-        Logic Đặt lịch cốt lõi (Giao dịch 2 bước: Ràng buộc Giờ + Ràng buộc Kho)
-        """
-        logger.info(f"Yêu cầu đặt lịch: Bệnh nhân {patient_id} tiêm {vaccine_id} lúc {scheduled_datetime}")
+        appointment.status = AppointmentStatus.SCREENING
+        db.commit()
 
-        # Bước 1: Kiểm tra xem bệnh nhân có bị trùng lịch trong ngày đó không
-        # existing_appt = db.query(Appointment).filter(patient_id=patient_id, date=scheduled_datetime.date()).first()
-        # if existing_appt: return {"status": "error", "message": "Bạn đã có lịch hẹn trong ngày này rồi!"}
-
-        # Bước 2: Kiểm tra KHO THUỐC (Gọi chéo sang module inventory.py)
-        # Bắt buộc phải còn thuốc thì mới cho đặt lịch!
-        inventory_check = InventoryService.lock_stock_temporarily(db, vaccine_id, quantity=1)
-        
-        if inventory_check["status"] == "error":
-            return inventory_check # Trả về lỗi hết thuốc
-            
-        locked_batch_id = inventory_check["locked_batch_id"]
-
-        # Bước 3: Tạo Lịch hẹn mới lưu vào Database
-        appointment_id = f"BK-{datetime.now().strftime('%y%m%d%H%M%S')}"
-        
-        # new_appt = Appointment(id=appointment_id, patient_id=patient_id, vaccine_id=vaccine_id, ...)
-        # db.add(new_appt)
-        # db.commit()
-        
-        logger.info(f"✅ ĐẶT LỊCH THÀNH CÔNG: Mã {appointment_id}. Đã giữ chỗ thuốc từ Lô {locked_batch_id}.")
-        
-        return {
-            "status": "success",
-            "appointment_id": appointment_id,
-            "locked_batch_id": locked_batch_id,
-            "message": "Vui lòng thanh toán trong vòng 15 phút để chốt lịch hẹn."
-        }
-
-    @staticmethod
-    def calculate_next_regimen_date(db: Session, vaccine_id: int, current_injection_date: datetime, current_dose: int) -> dict:
-        """
-        Tính toán phác đồ y khoa: Bao giờ tiêm mũi tiếp theo?
-        """
-        # Tra cứu thông tin vắc-xin trong danh mục (Catalog)
-        # vaccine_info = db.query(VaccineCatalog).filter(VaccineCatalog.id == vaccine_id).first()
-        
-        # Giả lập dữ liệu Phác đồ (Ví dụ: Vắc-xin Hexaxim cần tiêm 3 mũi, cách nhau 30 ngày)
-        mock_regimen = {
-            "total_doses": 3,
-            "interval_days": 30 
-        }
-        
-        if current_dose >= mock_regimen["total_doses"]:
-            return {"status": "completed", "message": "Đã hoàn thành phác đồ cho Vắc-xin này."}
-            
-        # Tính toán ngày tiêm mũi tiếp theo
-        next_date = current_injection_date + timedelta(days=mock_regimen["interval_days"])
-        
-        logger.info(f"Phác đồ: Đã tiêm mũi {current_dose}. Mũi {current_dose + 1} dự kiến vào {next_date.strftime('%d/%m/%Y')}")
-        
-        return {
-            "status": "pending_next_dose",
-            "next_dose_number": current_dose + 1,
-            "suggested_date": next_date.strftime('%Y-%m-%d'),
-            "action": "AUTO_CREATE_PENDING_APPOINTMENT" # Hệ thống sẽ tạo một lịch hẹn ảo, đến gần ngày sẽ nhắc
-        }
-
-    @staticmethod
-    def generate_daily_reminders(db: Session) -> dict:
-        """
-        Hàm này sẽ được chạy ngầm tự động (Cronjob) vào lúc 8h sáng mỗi ngày.
-        Quét database để tìm những người cần nhắc nhở.
-        """
-        logger.info("Bắt đầu quét dữ liệu để tạo danh sách gửi SMS/Zalo nhắc lịch...")
-        
-        today = datetime.now().date()
-        tomorrow = today + timedelta(days=1)
-        overdue_date = today - timedelta(days=7) # Quá hạn 7 ngày
-        
-        # 1. Tìm những người ngày mai có lịch hẹn (Nhắc đi tiêm)
-        # upcoming_appts = db.query(Appointment).filter(date == tomorrow, status == CONFIRMED).all()
-        upcoming_count = 45 # Giả lập tìm thấy 45 người
-        
-        # 2. Tìm những người đã quá hẹn 7 ngày mà chưa thấy tới (Nhắc nhở nguy cơ lỡ phác đồ)
-        # overdue_appts = db.query(Appointment).filter(date == overdue_date, status == CONFIRMED).all()
-        overdue_count = 12 # Giả lập tìm thấy 12 người lười đi tiêm
-        
-        # TƯƠNG LAI: Đoạn này sẽ gọi vòng lặp for gọi API của Zalo ZNS hoặc Twilio SMS để bắn tin nhắn
-        # for appt in upcoming_appts:
-        #    send_sms(phone, f"Nhắc nhở: Ngày mai bạn có lịch tiêm lúc {appt.time}. Vui lòng đến đúng giờ.")
-
-        return {
-            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "messages_queued": {
-                "reminder_tomorrow": upcoming_count,
-                "warning_overdue": overdue_count
-            },
-            "status": "READY_TO_SEND"
-        }
-
-# ==========================================
-# KHU VỰC TEST NHANH 
-# ==========================================
-if __name__ == "__main__":
-    scheduler = SchedulingService()
-    
-    print("\n--- 1. KIỂM TRA KHUNG GIỜ ĐẶT LỊCH ---")
-    slots = scheduler.get_available_slots(None, "2026-05-20")
-    for s in slots['slots']:
-        print(f"Giờ: {s['time']} | Chỗ trống: {s['remaining_spots']} | Trạng thái: {s['status']}")
-        
-    print("\n--- 2. TÍNH TOÁN PHÁC ĐỒ TỰ ĐỘNG ---")
-    # Khách vừa tiêm xong mũi 1 hôm nay
-    regimen = scheduler.calculate_next_regimen_date(None, "HEXA-6IN1", datetime.now(), current_dose=1)
-    print(f"Hệ thống báo: Mũi tiếp theo là mũi {regimen.get('next_dose_number')} vào ngày {regimen.get('suggested_date')}")
-    
-    print("\n--- 3. CHẠY TRÌNH QUÉT NHẮC LỊCH (CRONJOB) ---")
-    reminders = scheduler.generate_daily_reminders(None)
-    print(f"Chuẩn bị gửi SMS cho: {reminders['messages_queued']['reminder_tomorrow']} khách ngày mai đi tiêm.")
-    print(f"Báo động quá hạn cho: {reminders['messages_queued']['warning_overdue']} khách lỡ hẹn.")
+        return self.engine.create_schedule(
+            appointment=appointment,
+            staff=staff,
+            room_id=room_id,
+            date_=date_,
+            slot=slot,
+        )

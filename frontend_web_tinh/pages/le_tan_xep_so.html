@@ -1,502 +1,597 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tiếp Tân & Thu Ngân - SVMS Pro</title>
+    <title>SVMS Pro - Quầy Lễ Tân & Thu Ngân (POS)</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet"> <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-
-    <script src="../assets/js/api_client.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
 
     <style>
+        /* ==========================================================================
+           1. MASTER CSS VARIABLES (THEME: BLUE/INDIGO FOR RECEPTION)
+           ========================================================================== */
         :root {
-            --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #3b82f6;
+            --primary: #3b82f6; --primary-hover: #2563eb; --primary-light: #dbeafe;
+            --secondary: #6366f1; --secondary-light: #e0e7ff;
             --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --info: #0ea5e9;
-            --text-main: #1e293b; --text-muted: #64748b;
-            --bg-body: #f8fafc; --glass-bg: rgba(255, 255, 255, 0.85);
-            --border-radius: 16px;
+            --dark: #0f172a; --muted: #64748b; --border: #e2e8f0;
+            
+            --bg-main: #f8fafc;
+            --bg-panel: #ffffff;
+            --bg-hover: #f1f5f9;
+
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --shadow-glow: 0 0 20px rgba(59, 130, 246, 0.3);
+            
+            --header-height: 70px;
         }
 
         body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #e0e7ff 0%, #f1f5f9 100%);
-            color: var(--text-main);
-            min-height: 100vh; margin: 0; overflow-x: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-main); color: var(--dark);
+            height: 100vh; overflow: hidden; display: flex; flex-direction: column; margin: 0;
         }
 
-        /* Tùy chỉnh thanh cuộn */
-        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
 
-        /* ================= SIDEBAR ================= */
-        .sidebar {
-            position: fixed; width: 260px; height: 100vh;
-            background: #0f172a; color: white;
-            box-shadow: 4px 0 20px rgba(0,0,0,0.1); z-index: 100;
+        /* ==========================================================================
+           2. HEADER WORKSPACE
+           ========================================================================== */
+        .app-header {
+            height: var(--header-height); background: var(--bg-panel); border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+            box-shadow: var(--shadow-sm); z-index: 100;
         }
-        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); }
-        .sidebar-logo { font-size: 22px; font-weight: 700; color: #60a5fa; display: flex; align-items: center; gap: 10px; }
-        .sidebar-menu { list-style: none; padding: 20px 10px; margin: 0; }
-        .sidebar-menu a {
-            display: flex; align-items: center; gap: 15px; padding: 12px 20px;
-            color: #cbd5e1; text-decoration: none; border-radius: 12px;
-            font-weight: 500; transition: 0.3s; margin-bottom: 8px;
-        }
-        .sidebar-menu a:hover, .sidebar-menu a.active {
-            background: var(--primary); color: white; transform: translateX(5px);
-            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
-        }
+        .header-brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 900; color: var(--primary); }
+        .header-meta { display: flex; align-items: center; gap: 20px; }
+        .pos-badge { background: var(--primary-light); color: var(--primary-hover); padding: 6px 16px; border-radius: 50px; font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 8px; border: 1px solid rgba(59, 130, 246, 0.2); }
+        .live-clock { font-family: monospace; font-size: 16px; font-weight: 700; color: var(--dark); padding: 6px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-main); }
 
-        /* ================= MAIN CONTENT ================= */
-        .main-content { margin-left: 260px; padding: 30px; }
+        /* ==========================================================================
+           3. THREE-COLUMN LAYOUT
+           ========================================================================== */
+        .app-body { display: flex; flex: 1; height: calc(100vh - var(--header-height)); overflow: hidden; }
+
+        /* --- COLUMN 1: LIVE QUEUE (Màn hình giám sát) --- */
+        .col-queue { width: 320px; background: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; z-index: 10; }
+        .queue-header { padding: 20px; border-bottom: 1px solid var(--border); background: var(--bg-main); }
+        .q-stats { display: flex; gap: 10px; margin-bottom: 15px; }
+        .q-stat-box { flex: 1; background: white; border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center; box-shadow: var(--shadow-sm); }
+        .q-stat-box h4 { font-size: 20px; font-weight: 900; margin: 0; color: var(--primary); }
+        .q-stat-box p { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin: 0; }
         
-        .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
-        .page-title h1 { font-size: 26px; font-weight: 800; margin: 0; background: linear-gradient(to right, var(--primary), #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .page-title p { color: var(--text-muted); font-size: 14px; margin: 5px 0 0 0; }
+        .search-box { position: relative; }
+        .search-box i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+        .search-box input { width: 100%; padding: 10px 16px 10px 42px; border: 1px solid var(--border); border-radius: 50px; background: white; font-size: 13px; }
+        .search-box input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
 
-        /* ================= GLASS PANELS & GRIDS ================= */
-        .reception-grid { display: grid; grid-template-columns: 1fr 400px; gap: 25px; margin-top: 10px; }
+        .queue-list { flex: 1; overflow-y: auto; padding: 16px; background: var(--bg-hover); }
+        .q-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 12px; transition: 0.2s; position: relative; }
+        .q-card:hover { box-shadow: var(--shadow-md); border-color: var(--primary-light); }
+        .q-stt { font-size: 16px; font-weight: 900; color: var(--primary); margin-bottom: 5px; }
+        .q-name { font-size: 14px; font-weight: 800; color: var(--dark); margin-bottom: 5px; }
+        .q-service { font-size: 12px; color: var(--muted); }
+        .q-badge { position: absolute; top: 15px; right: 15px; font-size: 10px; padding: 4px 8px; border-radius: 4px; font-weight: 800; text-transform: uppercase; }
+
+        /* --- COLUMN 2: CHECK-IN DESK (Khu vực nhập liệu) --- */
+        .col-main { flex: 1; background: var(--bg-main); overflow-y: auto; padding: 30px; }
+        .panel-card { background: var(--bg-panel); border-radius: 20px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); padding: 24px; margin-bottom: 24px; }
+        .panel-title { font-size: 18px; font-weight: 800; margin-bottom: 20px; display: flex; align-items: center; gap: 10px; color: var(--dark); border-bottom: 2px solid var(--bg-hover); padding-bottom: 15px; }
         
-        .glass-panel {
-            background: var(--glass-bg); backdrop-filter: blur(20px);
-            border-radius: var(--border-radius); padding: 25px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.04); border: 1px solid rgba(255,255,255,0.6);
-            transition: 0.3s; position: relative; overflow: hidden;
+        .scan-action { background: linear-gradient(135deg, var(--secondary), #4f46e5); color: white; border-radius: 16px; padding: 20px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; box-shadow: 0 10px 20px rgba(99, 102, 241, 0.2); }
+        .scan-action h3 { font-size: 18px; font-weight: 800; margin: 0 0 5px 0; }
+        .scan-action p { font-size: 13px; margin: 0; opacity: 0.9; }
+        .btn-scan { background: white; color: var(--secondary); border: none; padding: 10px 20px; border-radius: 50px; font-weight: 800; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 8px; }
+        .btn-scan:hover { transform: scale(1.05); box-shadow: 0 5px 15px rgba(0,0,0,0.2); }
+
+        .form-label { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+        .form-control, .form-select { padding: 12px 16px; border-radius: 10px; border: 2px solid var(--border); background: var(--bg-hover); font-size: 14px; font-weight: 600; color: var(--dark); transition: 0.3s; }
+        .form-control:focus, .form-select:focus { border-color: var(--primary); background: white; box-shadow: 0 0 0 4px var(--primary-light); outline: none;}
+        
+        /* Dịch vụ Grid */
+        .service-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; }
+        .srv-card { border: 2px solid var(--border); border-radius: 12px; padding: 15px; cursor: pointer; transition: 0.2s; background: white; position: relative; }
+        .srv-card:hover { border-color: var(--primary-light); background: var(--bg-hover); }
+        .srv-card.selected { border-color: var(--primary); background: var(--primary-light); box-shadow: 0 4px 10px rgba(59, 130, 246, 0.2); }
+        .srv-card.selected::after { content: '\f058'; font-family: 'Font Awesome 6 Free'; font-weight: 900; position: absolute; top: 10px; right: 10px; color: var(--primary); font-size: 18px; }
+        .srv-title { font-size: 14px; font-weight: 800; color: var(--dark); margin-bottom: 5px; }
+        .srv-price { font-size: 15px; font-weight: 900; color: var(--success); }
+        .srv-stock { font-size: 11px; color: var(--muted); margin-top: 8px; }
+
+        /* --- COLUMN 3: POS / CHECKOUT (Máy tính tiền) --- */
+        .col-pos { width: 380px; background: var(--bg-panel); border-left: 1px solid var(--border); display: flex; flex-direction: column; z-index: 10; box-shadow: -4px 0 15px rgba(0,0,0,0.02); }
+        .pos-header { padding: 20px; border-bottom: 1px solid var(--border); background: var(--bg-main); text-align: center;}
+        .pos-header h2 { font-size: 16px; font-weight: 900; margin: 0; color: var(--dark); text-transform: uppercase; letter-spacing: 1px;}
+        
+        .cart-area { flex: 1; overflow-y: auto; padding: 20px; }
+        .cart-empty { text-align: center; color: var(--muted); padding: 40px 20px; }
+        .cart-empty i { font-size: 48px; color: var(--border); margin-bottom: 15px; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 15px 0; border-bottom: 1px dashed var(--border); }
+        .ci-info { flex: 1; }
+        .ci-name { font-size: 14px; font-weight: 800; color: var(--dark); margin-bottom: 4px; }
+        .ci-price { font-size: 13px; color: var(--muted); font-weight: 600; }
+        .ci-action { color: var(--danger); cursor: pointer; padding: 5px; border-radius: 5px; }
+        .ci-action:hover { background: var(--danger-light); }
+
+        .checkout-area { background: var(--bg-main); padding: 20px; border-top: 1px solid var(--border); }
+        .calc-row { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; color: var(--muted); margin-bottom: 10px; }
+        .calc-row.total { font-size: 22px; font-weight: 900; color: var(--danger); border-top: 2px dashed var(--border); padding-top: 15px; margin-top: 5px; margin-bottom: 20px; }
+        
+        .pay-methods { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .pm-btn { border: 2px solid var(--border); background: white; border-radius: 10px; padding: 10px; text-align: center; cursor: pointer; transition: 0.2s; }
+        .pm-btn i { font-size: 20px; margin-bottom: 5px; color: var(--muted); }
+        .pm-btn div { font-size: 11px; font-weight: 800; color: var(--muted); }
+        .pm-btn.active { border-color: var(--primary); background: var(--primary-light); }
+        .pm-btn.active i, .pm-btn.active div { color: var(--primary); }
+
+        .btn-checkout { width: 100%; padding: 16px; border-radius: 12px; background: linear-gradient(135deg, var(--success), #047857); color: white; font-size: 16px; font-weight: 900; border: none; cursor: pointer; transition: 0.3s; box-shadow: 0 10px 20px rgba(16, 185, 129, 0.3); display: flex; justify-content: center; align-items: center; gap: 10px;}
+        .btn-checkout:hover { transform: translateY(-3px); box-shadow: 0 15px 25px rgba(16, 185, 129, 0.4); }
+        .btn-checkout:disabled { background: var(--muted); box-shadow: none; cursor: not-allowed; transform: none; }
+
+        /* ==========================================================================
+           4. MODAL: THERMAL TICKET PRINTER (Hóa đơn máy POS)
+           ========================================================================== */
+        .modal-ticket .modal-content { background: transparent; border: none; box-shadow: none; }
+        .ticket-paper {
+            background: white; width: 320px; margin: 0 auto; padding: 30px 20px; border-radius: 0 0 10px 10px;
+            font-family: 'Courier Prime', monospace; color: black; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            position: relative; animation: printOut 1.5s ease-out forwards;
         }
-        .glass-panel:hover { transform: translateY(-3px); box-shadow: 0 15px 50px rgba(0,0,0,0.08); }
-        .section-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
-
-        /* ================= BẢNG DANH SÁCH ================= */
-        .search-container { display: flex; gap: 10px; margin-bottom: 20px; }
-        .search-container input { border-radius: 10px; border: 2px solid #e2e8f0; padding: 10px 15px; flex: 1; outline: none; transition: 0.3s; }
-        .search-container input:focus { border-color: var(--primary); }
-        
-        .table { margin: 0; border-collapse: separate; border-spacing: 0 8px; }
-        .table thead th { border: none; color: var(--text-muted); font-size: 13px; font-weight: 600; padding: 0 15px 10px 15px; }
-        .table tbody tr { background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.02); transition: 0.2s; }
-        .table tbody tr:hover { transform: scale(1.01); box-shadow: 0 5px 15px rgba(0,0,0,0.06); }
-        .table td { border: none; padding: 15px; vertical-align: middle; }
-        .table td:first-child { border-radius: 12px 0 0 12px; }
-        .table td:last-child { border-radius: 0 12px 12px 0; }
-
-        /* Badges & Buttons */
-        .badge-custom { padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 11px; }
-        .btn-gradient { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 600; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px;}
-        .btn-gradient:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(37,99,235,0.3); color: white;}
-        .btn-success-gradient { background: linear-gradient(135deg, #10b981, #34d399); color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 600; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px;}
-        .btn-success-gradient:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(16, 185, 129, 0.3); color: white;}
-
-        .action-btn { width: 34px; height: 34px; border-radius: 8px; border: none; display: inline-flex; align-items: center; justify-content: center; transition: 0.2s; color: white;}
-        .btn-pay { background: var(--primary); width: auto; padding: 0 12px; font-size: 13px; font-weight: 600;}
-        .btn-delete { background: var(--danger); }
-        .action-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
-
-        /* ================= BOX THANH TOÁN ================= */
-        .payment-box { text-align: center; }
-        .payment-box h3 { font-size: 20px; font-weight: 700; color: var(--text-main); margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px dashed #cbd5e1;}
-        .patient-name { font-size: 18px; font-weight: 700; color: var(--primary); margin-bottom: 5px; }
-        .service-name { font-size: 14px; color: var(--text-muted); margin-bottom: 20px; }
-        .payment-highlight { font-size: 38px; font-weight: 800; background: linear-gradient(to right, #10b981, #059669); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin: 20px 0; }
-        
-        /* ================= VÉ ĐIỆN TỬ (TICKET) ================= */
-        .ticket-preview { 
-            background: #fff; padding: 30px 20px; border-radius: 12px; 
-            border: 2px dashed #94a3b8; text-align: center; margin-bottom: 20px;
-            position: relative;
+        /* Hiệu ứng răng cưa mép giấy */
+        .ticket-paper::before {
+            content: ''; position: absolute; top: -10px; left: 0; width: 100%; height: 10px;
+            background: linear-gradient(-45deg, transparent 33.33%, white 33.33%, white 66.66%, transparent 66.66%), linear-gradient(45deg, transparent 33.33%, white 33.33%, white 66.66%, transparent 66.66%);
+            background-size: 10px 20px;
         }
-        .ticket-preview::before, .ticket-preview::after {
-            content: ''; position: absolute; top: 50%; width: 20px; height: 20px; 
-            background: var(--bg-body); border-radius: 50%; border: 2px dashed #94a3b8;
-            transform: translateY(-50%);
-        }
-        .ticket-preview::before { left: -12px; border-left-color: transparent; }
-        .ticket-preview::after { right: -12px; border-right-color: transparent; }
+        @keyframes printOut { 0% { transform: translateY(-50px); opacity: 0; clip-path: polygon(0 0, 100% 0, 100% 0, 0 0); } 100% { transform: translateY(0); opacity: 1; clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); } }
+
+        .tk-header { text-align: center; border-bottom: 1px dashed black; padding-bottom: 15px; margin-bottom: 15px; }
+        .tk-logo { font-size: 20px; font-weight: bold; margin-bottom: 5px; }
+        .tk-title { font-size: 18px; font-weight: bold; text-transform: uppercase; margin: 10px 0; }
+        .tk-number { font-size: 40px; font-weight: bold; margin: 10px 0; }
         
-        .ticket-no { font-family: 'Courier New', monospace; font-size: 48px; font-weight: 800; color: var(--primary-dark); margin: 10px 0; letter-spacing: 2px;}
-        .ticket-service { font-size: 14px; font-weight: 600; color: var(--text-main); text-transform: uppercase; }
+        .tk-body { font-size: 13px; line-height: 1.6; border-bottom: 1px dashed black; padding-bottom: 15px; margin-bottom: 15px; }
+        .tk-row { display: flex; justify-content: space-between; }
+        
+        .tk-footer { text-align: center; font-size: 12px; }
+        .tk-barcode { font-family: 'Libre Barcode 39', cursive; font-size: 40px; margin: 10px 0; }
 
-        /* ================= MODAL ================= */
-        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.7); backdrop-filter: blur(5px); z-index: 1050; align-items: center; justify-content: center; }
-        .modal-overlay.active { display: flex; animation: fadeIn 0.3s ease; }
-        .modal-content-custom { background: white; width: 100%; max-width: 500px; border-radius: 20px; padding: 30px; box-shadow: 0 25px 50px rgba(0,0,0,0.2); }
-        .form-label { font-weight: 600; color: var(--text-muted); font-size: 13px; }
-        .form-control { border-radius: 10px; border: 2px solid #e2e8f0; padding: 12px 15px; transition: 0.3s; box-shadow: none !important;}
-        .form-control:focus { border-color: var(--primary); }
+        /* Toast */
+        #toast-zone { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .sys-toast { background: white; padding: 16px 24px; border-radius: 12px; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 14px; animation: slideIn 0.3s ease; border-left: 5px solid var(--primary); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
 
-        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
     </style>
 </head>
 <body>
 
-    <aside class="sidebar">
-        <div class="sidebar-header">
-            <div class="sidebar-logo"><i class="fas fa-desktop"></i> SVMS Front</div>
+    <header class="app-header">
+        <div class="header-brand"><i class="fas fa-desktop"></i> SVMS Lễ Tân & POS</div>
+        <div class="header-meta">
+            <div class="pos-badge"><i class="fas fa-user-tie"></i> Quầy 01 - Thu Ngân</div>
+            <div class="live-clock" id="sys-clock">00:00:00</div>
+            <button class="btn btn-light rounded-circle shadow-sm" style="width:40px;height:40px;" onclick="location.reload()" title="Làm mới"><i class="fas fa-sync-alt text-primary"></i></button>
         </div>
-        <ul class="sidebar-menu">
-            <li><a href="admin_dashboard.html"><i class="fas fa-chart-pie"></i> Tổng quan</a></li>
-            <li><a href="#" class="active"><i class="fas fa-cash-register"></i> Tiếp nhận & Thu ngân</a></li>
-            <li><a href="bac_si_kham.html"><i class="fas fa-user-doctor"></i> Phân ca Trực</a></li>
-            <li><a href="kho_vacxin.html"><i class="fas fa-snowflake"></i> Kho Vắc-xin</a></li>
-        </ul>
-    </aside>
+    </header>
 
-    <main class="main-content">
-        <div class="top-header">
-            <div class="page-title">
-                <h1>Tiếp Tân & Thu Ngân</h1>
-                <p>Điều phối hàng đợi, tiếp nhận hồ sơ & Xử lý thanh toán</p>
-            </div>
-            <button class="btn-success-gradient" onclick="openAddModal()">
-                <i class="fas fa-user-plus"></i> Tiếp Nhận Khách Mới
-            </button>
-        </div>
-
-        <div class="reception-grid">
-
-            <div class="glass-panel">
-                <div class="search-container">
-                    <input type="text" id="searchInput" placeholder="Nhập tên, SĐT bệnh nhân..." onkeyup="filterTable()">
-                    <button class="btn-gradient" onclick="loadAppointments()"><i class="fas fa-sync-alt"></i></button>
+    <div class="app-body">
+        
+        <aside class="col-queue">
+            <div class="queue-header">
+                <div class="q-stats">
+                    <div class="q-stat-box">
+                        <h4 id="stat-wait">0</h4><p>Đang Chờ</p>
+                    </div>
+                    <div class="q-stat-box">
+                        <h4 id="stat-done" class="text-success">0</h4><p>Đã Xong</p>
+                    </div>
                 </div>
-
-                <div class="table-responsive" style="max-height: 600px; overflow-y: auto;">
-                    <table class="table" id="receptionTable">
-                        <thead style="position: sticky; top: 0; background: var(--glass-bg); z-index: 10;">
-                            <tr>
-                                <th>Bệnh Nhân</th>
-                                <th>Dịch Vụ (Vắc-xin)</th>
-                                <th>Trạng Thái</th>
-                                <th class="text-end">Thao tác</th>
-                            </tr>
-                        </thead>
-                        <tbody id="receptionTableBody">
-                            <tr><td colspan="4" class="text-center py-4 text-muted"><div class="spinner-border text-primary"></div></td></tr>
-                        </tbody>
-                    </table>
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="q-search" placeholder="Tra cứu STT hoặc Tên..." onkeyup="renderQueue()">
                 </div>
             </div>
+            <div class="queue-list" id="queue-list">
+                </div>
+        </aside>
 
-            <div>
-                <div class="glass-panel payment-box" id="payment-box" style="display: none;">
-                    <h3><i class="fas fa-file-invoice-dollar text-primary"></i> Phiếu Thanh Toán</h3>
-                    
-                    <input type="hidden" id="pay-apt-id">
-                    <input type="hidden" id="pay-amount-raw">
-                    
-                    <div class="patient-name" id="pay-patient-name">Tên Khách Hàng</div>
-                    <div class="service-name"><i class="fas fa-syringe"></i> <span id="pay-service-name">Tên Dịch Vụ</span></div>
-                    
-                    <div style="background: #f8fafc; border-radius: 12px; padding: 15px; margin: 20px 0; border: 1px solid #e2e8f0;">
-                        <span style="font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;">Tổng Tiền Cần Thanh Toán</span>
-                        <div class="payment-highlight" id="pay-amount">0 VNĐ</div>
+        <main class="col-main">
+            <div class="workspace-content animate__animated animate__fadeIn">
+                
+                <div class="scan-action">
+                    <div>
+                        <h3>Tiếp nhận Nhanh</h3>
+                        <p>Quét mã QR trên Sổ tiêm điện tử, thẻ BHYT hoặc CCCD gắn chíp.</p>
                     </div>
-                    
-                    <div class="text-start mb-4">
-                        <label class="form-label">Phương thức thanh toán</label>
-                        <select id="pay-method" class="form-select form-control">
-                            <option value="Tiền mặt">💵 Tiền mặt (Cash)</option>
-                            <option value="Chuyển khoản VNPay">📱 Chuyển khoản (Mã QR / VNPay)</option>
-                            <option value="Thẻ tín dụng">💳 Quẹt thẻ (Thẻ Tín dụng / POS)</option>
-                        </select>
-                    </div>
-
-                    <button class="btn-success-gradient w-100 justify-content-center" id="btnConfirmPay" style="font-size: 16px; padding: 15px;" onclick="confirmAndIssueTicket()">
-                        <i class="fas fa-check-circle fs-5"></i> Xác Nhận & Lấy Số Thứ Tự
-                    </button>
-                    <button class="btn btn-light w-100 mt-2 fw-bold" onclick="closePaymentBoxes()">Hủy Bỏ</button>
+                    <button class="btn-scan" onclick="mockScanQR()"><i class="fas fa-qrcode"></i> Quét Mã (F2)</button>
                 </div>
 
-                <div class="glass-panel" id="ticket-result" style="display: none; text-align: center;">
-                    <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 20px; color: var(--success);"><i class="fas fa-check-circle"></i> Giao Dịch Thành Công</h3>
-                    
-                    <div class="ticket-preview">
-                        <div style="font-size: 12px; color: var(--text-muted); font-weight: 600;">SỐ THỨ TỰ PHÒNG KHÁM SÀNG LỌC</div>
-                        <div class="ticket-no" id="ticket-no">A000</div>
-                        <div class="ticket-service" id="ticket-patient">Tên Bệnh Nhân</div>
-                        <div style="margin-top: 15px; font-size: 12px; color: #94a3b8;" id="ticket-time">Thời gian in: --:--</div>
+                <div class="panel-card">
+                    <div class="panel-title"><i class="fas fa-user-edit"></i> Hồ Sơ Bệnh Nhân</div>
+                    <div class="row g-3">
+                        <div class="col-md-8">
+                            <label class="form-label">Số điện thoại tra cứu *</label>
+                            <div class="input-group">
+                                <input type="tel" class="form-control" id="f-phone" placeholder="Nhập SĐT để tìm hồ sơ cũ..." onchange="mockAutoFill()">
+                                <button class="btn btn-primary fw-bold px-3" onclick="mockAutoFill()"><i class="fas fa-search"></i> Tìm</button>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Mã Y Bạ (Tự sinh)</label>
+                            <input type="text" class="form-control text-primary fw-bold" id="f-id" value="SVMS-NEW" readonly>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <label class="form-label">Họ Tên Khách Hàng (Trẻ em/Người tiêm) *</label>
+                            <input type="text" class="form-control" id="f-name" placeholder="Nguyễn Văn A">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Ngày Sinh *</label>
+                            <input type="date" class="form-control" id="f-dob">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Giới Tính *</label>
+                            <select class="form-select" id="f-gender">
+                                <option value="Nam">Nam</option>
+                                <option value="Nữ">Nữ</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Họ Tên Người Giám Hộ</label>
+                            <input type="text" class="form-control" id="f-parent" placeholder="Trần Thị B (Mẹ)">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label">Ghi chú (Dị ứng/Tiền sử)</label>
+                            <input type="text" class="form-control" id="f-note" placeholder="Ví dụ: Sinh non, dị ứng thuốc...">
+                        </div>
                     </div>
-
-                    <button class="btn-gradient w-100 justify-content-center" style="font-size: 15px; padding: 12px;" onclick="window.print()">
-                        <i class="fas fa-print"></i> In Phiếu Máy In Nhiệt
-                    </button>
-                    <button class="btn btn-light w-100 mt-2 fw-bold" onclick="closePaymentBoxes()">Đóng / Phục vụ khách tiếp theo</button>
                 </div>
 
-                <div class="glass-panel" id="waiting-screen" style="text-align: center; padding: 50px 20px;">
-                    <i class="fas fa-cash-register" style="font-size: 60px; color: #cbd5e1; margin-bottom: 20px;"></i>
-                    <h4 style="color: var(--text-muted); font-weight: 600;">Quầy Thu Ngân Đang Trống</h4>
-                    <p style="font-size: 14px; color: #94a3b8;">Nhấn "Thu tiền" ở danh sách bên trái để bắt đầu thanh toán và cấp số thứ tự.</p>
+                <div class="panel-card">
+                    <div class="panel-title">
+                        <i class="fas fa-syringe"></i> Chỉ Định Dịch Vụ Tiêm Chủng
+                        <span class="badge bg-danger ms-auto" style="font-size: 11px;">Bắt buộc</span>
+                    </div>
+                    
+                    <ul class="nav nav-pills mb-3" id="serviceTabs" style="gap: 10px;">
+                        <li class="nav-item"><button class="nav-link active fw-bold rounded-pill" style="padding: 6px 20px;">Tất Cả</button></li>
+                        <li class="nav-item"><button class="nav-link bg-light text-muted fw-bold rounded-pill" style="padding: 6px 20px;">Gói Tiêm</button></li>
+                        <li class="nav-item"><button class="nav-link bg-light text-muted fw-bold rounded-pill" style="padding: 6px 20px;">Mũi Lẻ</button></li>
+                    </ul>
+
+                    <div class="service-grid" id="service-grid">
+                        </div>
                 </div>
+
             </div>
+        </main>
 
-        </div>
-    </main>
-
-    <div class="modal-overlay" id="addPatientModal">
-        <div class="modal-content-custom">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="m-0 fw-bold"><i class="fas fa-user-plus text-primary"></i> Đăng Ký Khám Mới</h4>
-                <button type="button" class="btn-close" onclick="closeAddModal()"></button>
+        <aside class="col-pos">
+            <div class="pos-header">
+                <h2>Phiếu Thu Dịch Vụ</h2>
             </div>
             
-            <div class="alert alert-info" style="font-size: 13px; border-radius: 10px;">
-                <i class="fas fa-info-circle"></i> Vui lòng chọn hồ sơ bệnh nhân đã có trên hệ thống để cấp lịch khám sàng lọc.
+            <div class="cart-area" id="cart-area">
+                <div class="cart-empty" id="cart-empty">
+                    <i class="fas fa-shopping-basket"></i>
+                    <p class="fw-bold m-0">Chưa có dịch vụ nào được chọn</p>
+                    <p class="small">Vui lòng chọn vắc-xin ở cột giữa.</p>
+                </div>
+                <div id="cart-list"></div>
             </div>
 
-            <div class="mb-3">
-                <label class="form-label">Tìm Hồ sơ Bệnh nhân (SĐT / Tên)</label>
-                <select id="patient-select" class="form-select form-control"></select>
-            </div>
-            
-            <div class="mb-4">
-                <label class="form-label">Chọn Loại Vắc-xin Cần Tiêm</label>
-                <select id="vaccine-select" class="form-select form-control"></select>
-            </div>
+            <div class="checkout-area">
+                <div class="calc-row"><span>Tạm tính:</span><span id="c-subtotal">0 ₫</span></div>
+                <div class="calc-row"><span>Phí khám sàng lọc:</span><span class="text-success">Miễn phí</span></div>
+                <div class="calc-row"><span>Giảm giá (Khách cũ):</span><span id="c-discount" class="text-danger">0 ₫</span></div>
+                <div class="calc-row total"><span>Tổng Thanh Toán:</span><span id="c-total">0 ₫</span></div>
+                
+                <div class="pay-methods">
+                    <div class="pm-btn active" onclick="setPayment(this, 'Tiền mặt')">
+                        <i class="fas fa-money-bill-wave"></i><div>Tiền Mặt</div>
+                    </div>
+                    <div class="pm-btn" onclick="setPayment(this, 'Chuyển khoản')">
+                        <i class="fas fa-qrcode"></i><div>QR Code</div>
+                    </div>
+                    <div class="pm-btn" onclick="setPayment(this, 'Thẻ POS')">
+                        <i class="fas fa-credit-card"></i><div>Quẹt Thẻ</div>
+                    </div>
+                </div>
 
-            <div class="d-flex gap-2 justify-content-end border-top pt-3">
-                <button class="btn btn-light fw-bold" onclick="closeAddModal()">Hủy</button>
-                <button class="btn btn-primary fw-bold px-4" id="btnSaveWalkin" onclick="saveWalkInAppointment()">
-                    <i class="fas fa-check me-2"></i>Tạo Lịch Khám
+                <button class="btn-checkout" id="btn-checkout" onclick="processCheckout()" disabled>
+                    <i class="fas fa-print"></i> LƯU & IN PHIẾU (F9)
                 </button>
+            </div>
+        </aside>
+
+    </div>
+
+    <div class="modal fade modal-ticket" id="ticketModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="ticket-paper">
+                    <div class="tk-header">
+                        <div class="tk-logo">SVMS PRO</div>
+                        <div style="font-size: 11px;">Hệ thống Tiêm chủng Thông minh</div>
+                        <div style="font-size: 11px;">Quầy Lễ Tân 01</div>
+                        <div class="tk-title">Phiếu Chờ Khám</div>
+                        <div style="font-size: 11px;" id="tk-time">---</div>
+                    </div>
+                    
+                    <div class="tk-header" style="border: none; padding: 0;">
+                        <div style="font-size: 12px;">SỐ THỨ TỰ CỦA BẠN:</div>
+                        <div class="tk-number text-primary" id="tk-stt">A000</div>
+                        <div style="font-size: 12px; font-weight: bold;">PHÒNG KHÁM SÀNG LỌC SỐ 2</div>
+                    </div>
+
+                    <div class="tk-body">
+                        <div class="tk-row"><span>Khách hàng:</span><strong id="tk-name">---</strong></div>
+                        <div class="tk-row"><span>Mã Y Bạ:</span><span id="tk-id">---</span></div>
+                        <div class="tk-row mt-2 border-top pt-2"><span>Dịch vụ:</span><span id="tk-service" style="max-width: 60%; text-align: right;">---</span></div>
+                        <div class="tk-row"><span>Đã thanh toán:</span><strong id="tk-total">---</strong></div>
+                    </div>
+
+                    <div class="tk-footer">
+                        <div style="margin-bottom: 10px;">Vui lòng theo dõi màn hình chờ.<br>Cảm ơn quý khách!</div>
+                        <div class="tk-barcode" style="font-family: monospace; letter-spacing: -2px; font-size: 20px;">||| || ||| | || |||</div>
+                        <div style="font-size: 10px; margin-top: 15px;">
+                            <button class="btn btn-sm btn-dark w-100 fw-bold" onclick="finishPrint()"><i class="fas fa-check"></i> Xé Phiếu (Đóng)</button>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
-    <!-- Modal Thêm Khách Đi Bộ -->
-    <div class="modal-overlay" id="addModal">
-        <div class="modal-content-custom">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="m-0 fw-bold" id="addModalTitle">Tiếp Nhận Khách Đi Bộ</h4>
-                <button type="button" class="btn-close" onclick="closeAddModal()"></button>
-            </div>
-            
-            <div class="mb-3">
-                <label class="form-label">Họ Tên Bệnh Nhân</label>
-                <input type="text" class="form-control" id="walkin-name" placeholder="Nhập họ tên đầy đủ" required>
-            </div>
-            
-            <div class="mb-3">
-                <label class="form-label">Số Điện Thoại</label>
-                <input type="tel" class="form-control" id="walkin-phone" placeholder="Ví dụ: 0987654321" required>
-            </div>
-            
-            <div class="mb-3">
-                <label class="form-label">Tìm Hồ sơ Bệnh nhân (SĐT / Tên)</label>
-                <select id="patient-select" class="form-select form-control"></select>
-            </div>
-            
-            <div class="mb-4">
-                <label class="form-label">Chọn Loại Vắc-xin Cần Tiêm</label>
-                <select id="vaccine-select" class="form-select form-control"></select>
-            </div>
+    <div id="toast-zone"></div>
 
-            <div class="d-flex gap-2 justify-content-end border-top pt-3">
-                <button class="btn btn-light fw-bold" onclick="closeAddModal()">Hủy</button>
-                <button class="btn btn-primary fw-bold px-4" id="btnSaveWalkin" onclick="saveWalkInAppointment()">
-                    <i class="fas fa-check me-2"></i>Tạo Lịch Khám
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <div class="toast-container"></div>
-
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Bảo vệ trang
-        ApiClient.requireLogin();
+        // ==========================================================================
+        // 1. DATA MODELS & STATE
+        // ==========================================================================
+        let QueueList = [
+            { stt: 'A001', name: 'Lê Mộc Trà', service: '6in1 Hexaxim', status: 'wait' },
+            { stt: 'A002', name: 'Trần Bảo Nam', service: 'Phế cầu PCV13', status: 'wait' },
+            { stt: 'A003', name: 'Hoàng Phúc', service: 'Gói Sơ Sinh', status: 'wait' },
+            { stt: 'A000', name: 'Bùi Thị Test', service: 'Cúm Vaxigrip', status: 'done' }
+        ];
 
-        // 1. TẢI DANH SÁCH LỊCH HẸN TRONG NGÀY
-        async function loadAppointments() {
-            const tbody = document.getElementById('receptionTableBody');
-            try {
-                // Gọi API lấy lịch chờ thanh toán / chờ khám
-                const data = await ApiClient.fetchWithAuth('/api/reception/appointments');
-                
-                if (!data.appointments || data.appointments.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="4" class="text-center py-5 text-muted"><i class="fas fa-mug-hot fs-2 mb-3 d-block"></i>Tuyệt vời! Hiện tại không có khách nào đang chờ.</td></tr>';
-                    return;
-                }
+        const ServiceCatalog = [
+            { id: 'v1', name: 'Vắc-xin 6 trong 1 Hexaxim', price: 1050000, stock: 120, type: 'single' },
+            { id: 'v2', name: 'Vắc-xin Phế cầu PCV13', price: 950000, stock: 85, type: 'single' },
+            { id: 'v3', name: 'Vắc-xin Cúm Vaxigrip', price: 350000, stock: 45, type: 'single' },
+            { id: 'v4', name: 'Vắc-xin Thủy đậu Varivax', price: 750000, stock: 30, type: 'single' },
+            { id: 'p1', name: 'Gói Tiêm Trẻ Sơ Sinh (0-6T)', price: 4500000, stock: 999, type: 'package' }
+        ];
 
-                tbody.innerHTML = '';
-                
-                data.appointments.forEach(apt => {
-                    let actionBtn = '';
-                    let statusBadge = '';
+        let Cart = [];
+        let currentPayment = 'Tiền mặt';
+        let sttCounter = 4; // Biến tăng số thứ tự
 
-                    // Logic hiển thị nút dựa trên Trạng thái SQL
-                    if (apt.status === 'PENDING_PAYMENT' || apt.status === 'Chờ thanh toán') {
-                        statusBadge = '<span class="badge-custom bg-warning text-dark"><i class="fas fa-clock"></i> Chờ Thu Tiền</span>';
-                        actionBtn = `
-                            <button class="action-btn btn-pay" onclick="openPayment('${apt.id}', '${apt.patient_name}', '${apt.vaccine_name}', ${apt.price || 0})"><i class="fas fa-wallet me-1"></i> Thu Tiền</button>
-                            <button class="action-btn btn-delete ms-1" title="Hủy lịch" onclick="cancelAppointment('${apt.id}')"><i class="fas fa-times"></i></button>
-                        `;
-                    } else {
-                        statusBadge = '<span class="badge-custom bg-success text-white"><i class="fas fa-check"></i> Đã Xong</span>';
-                        actionBtn = `<span style="font-size: 12px; color: var(--success); font-weight: 600;"><i class="fas fa-check-circle"></i> Đang chờ khám</span>`;
-                    }
+        // ==========================================================================
+        // 2. UI HELPERS & INIT
+        // ==========================================================================
+        setInterval(() => { document.getElementById('sys-clock').innerText = new Date().toLocaleTimeString('vi-VN', {hour12: false}); }, 1000);
 
-                    tbody.innerHTML += `
-                        <tr>
-                            <td>
-                                <div class="fw-bold text-primary">${apt.patient_name}</div>
-                                <div style="font-size: 12px; color: var(--text-muted);"><i class="fas fa-phone-alt"></i> ${apt.patient_phone || 'Không có SĐT'}</div>
-                            </td>
-                            <td class="fw-bold text-muted">${apt.vaccine_name}</td>
-                            <td>${statusBadge}</td>
-                            <td class="text-end">${actionBtn}</td>
-                        </tr>
-                    `;
-                });
-            } catch (error) {
-                tbody.innerHTML = '<tr><td colspan="4" class="text-center text-danger py-4"><i class="fas fa-wifi"></i> Lỗi kết nối CSDL SQL Server!</td></tr>';
-            }
+        function showToast(msg, type='success') {
+            const z = document.getElementById('toast-zone');
+            const t = document.createElement('div');
+            t.className = 'sys-toast';
+            t.style.borderLeftColor = type === 'success' ? 'var(--success)' : 'var(--warning)';
+            const icon = type === 'success' ? 'fa-check-circle text-success' : 'fa-exclamation-triangle text-warning';
+            t.innerHTML = `<i class="fas ${icon} fs-4"></i> ${msg}`;
+            z.appendChild(t);
+            setTimeout(() => t.remove(), 3000);
         }
 
-        // 2. HỦY LỊCH HẸN
-        async function cancelAppointment(id) {
-            if (!confirm("Hủy bỏ lịch hẹn này của khách hàng?")) return;
-            try {
-                await ApiClient.fetchWithAuth(`/api/reception/appointments/${id}`, { method: 'DELETE' });
-                showToast("Đã hủy lịch hẹn thành công!", "success");
-                loadAppointments();
-            } catch (err) { showToast(err.message, "error"); }
-        }
+        // Đăng ký phím tắt (Hotkeys)
+        document.addEventListener('keydown', (e) => {
+            if(e.key === 'F2') { e.preventDefault(); mockScanQR(); }
+            if(e.key === 'F9') { e.preventDefault(); document.getElementById('btn-checkout').click(); }
+        });
 
-        // 3. MỞ QUẦY THANH TOÁN BÊN PHẢI
-        function openPayment(id, name, vaccineName, amount) {
-            document.getElementById('waiting-screen').style.display = 'none';
-            document.getElementById('ticket-result').style.display = 'none';
-            document.getElementById('payment-box').style.display = 'block';
+        // ==========================================================================
+        // 3. CỘT 1: QUẢN LÝ HÀNG ĐỢI (QUEUE)
+        // ==========================================================================
+        function renderQueue() {
+            const list = document.getElementById('queue-list');
+            const search = document.getElementById('q-search').value.toLowerCase();
             
-            document.getElementById('pay-apt-id').value = id;
-            document.getElementById('pay-patient-name').innerText = name;
-            document.getElementById('pay-service-name').innerText = vaccineName;
+            const filtered = QueueList.filter(q => q.name.toLowerCase().includes(search) || q.stt.toLowerCase().includes(search));
             
-            // Lưu amount thật để tính toán, format lên UI
-            document.getElementById('pay-amount-raw').value = amount;
-            document.getElementById('pay-amount').innerText = amount.toLocaleString('vi-VN') + " VNĐ";
+            document.getElementById('stat-wait').innerText = QueueList.filter(q => q.status === 'wait').length;
+            document.getElementById('stat-done').innerText = QueueList.filter(q => q.status === 'done').length;
 
-            // Scroll nhẹ để focus
-            document.getElementById('payment-box').scrollIntoView({ behavior: 'smooth' });
+            if(filtered.length === 0) {
+                list.innerHTML = `<div class="text-center text-muted mt-4">Không tìm thấy kết quả</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(q => {
+                const badge = q.status === 'wait' ? `<span class="q-badge bg-warning text-white">Chờ Khám</span>` : `<span class="q-badge bg-success text-white">Đã Xong</span>`;
+                return `
+                <div class="q-card">
+                    ${badge}
+                    <div class="q-stt">#${q.stt}</div>
+                    <div class="q-name">${q.name}</div>
+                    <div class="q-service"><i class="fas fa-syringe"></i> ${q.service}</div>
+                </div>
+                `;
+            }).join('');
         }
 
-        function closePaymentBoxes() {
-            document.getElementById('payment-box').style.display = 'none';
-            document.getElementById('ticket-result').style.display = 'none';
-            document.getElementById('waiting-screen').style.display = 'block';
+        // ==========================================================================
+        // 4. CỘT 2: TIẾP NHẬN & CHỌN DỊCH VỤ
+        // ==========================================================================
+        function renderCatalog() {
+            const grid = document.getElementById('service-grid');
+            grid.innerHTML = ServiceCatalog.map(s => {
+                // Kiểm tra xem dịch vụ này đã có trong giỏ hàng chưa
+                const isSelected = Cart.some(c => c.id === s.id);
+                return `
+                <div class="srv-card ${isSelected ? 'selected' : ''}" onclick="toggleService('${s.id}')">
+                    <div class="srv-title">${s.name}</div>
+                    <div class="srv-price">${s.price.toLocaleString('vi-VN')} ₫</div>
+                    <div class="srv-stock"><i class="fas fa-cube"></i> Tồn kho: ${s.stock > 100 ? 'Dồi dào' : s.stock}</div>
+                </div>
+                `;
+            }).join('');
         }
 
-        // 4. XÁC NHẬN THANH TOÁN -> GỌI API -> IN VÉ
-        async function confirmAndIssueTicket() {
-            const btn = document.getElementById('btnConfirmPay');
-            const aptId = document.getElementById('pay-apt-id').value;
-            const amount = parseFloat(document.getElementById('pay-amount-raw').value);
-            const method = document.getElementById('pay-method').value;
+        function toggleService(id) {
+            const idx = Cart.findIndex(c => c.id === id);
+            if(idx > -1) {
+                Cart.splice(idx, 1); // Xóa khỏi giỏ
+            } else {
+                const s = ServiceCatalog.find(x => x.id === id);
+                Cart.push({...s}); // Thêm vào giỏ
+            }
+            renderCatalog();
+            renderCart();
+        }
 
-            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xử lý giao dịch...';
+        function mockScanQR() {
+            showToast("Quét Căn Cước thành công!");
+            document.getElementById('f-id').value = "SVMS-26-8899";
+            document.getElementById('f-name').value = "Nguyễn Trẻ Em";
+            document.getElementById('f-dob').value = "2024-01-15";
+            document.getElementById('f-gender').value = "Nam";
+            document.getElementById('f-parent').value = "Nguyễn Văn Bố";
+            document.getElementById('f-phone').value = "0988 123 456";
+        }
 
-            try {
-                // Gọi API Thanh toán và Cấp số thứ tự
-                const res = await ApiClient.fetchWithAuth('/api/reception/pay-and-ticket', {
-                    method: 'POST',
-                    body: JSON.stringify({ appointment_id: aptId, amount: amount, method: method })
+        function mockAutoFill() {
+            const phone = document.getElementById('f-phone').value.replace(/\D/g,'');
+            if(phone.length >= 10) {
+                showToast("Tìm thấy hồ sơ khách cũ!");
+                document.getElementById('f-id').value = "SVMS-25-1102";
+                document.getElementById('f-name').value = "Khách Hàng Cũ";
+                document.getElementById('f-dob').value = "2023-05-20";
+                document.getElementById('f-note').value = "Khách hàng VIP, giảm 5%";
+                
+                // Giả lập tặng mã giảm giá
+                renderCart(true); 
+            }
+        }
+
+        // ==========================================================================
+        // 5. CỘT 3: POS CART & CHECKOUT
+        // ==========================================================================
+        function renderCart(isVip = false) {
+            const list = document.getElementById('cart-list');
+            const empty = document.getElementById('cart-empty');
+            const btn = document.getElementById('btn-checkout');
+
+            if(Cart.length === 0) {
+                list.innerHTML = '';
+                empty.style.display = 'block';
+                btn.disabled = true;
+                updateTotals(0, 0);
+                return;
+            }
+
+            empty.style.display = 'none';
+            btn.disabled = false;
+
+            let subtotal = 0;
+            list.innerHTML = Cart.map(c => {
+                subtotal += c.price;
+                return `
+                <div class="cart-item animate__animated animate__fadeIn">
+                    <div class="ci-info">
+                        <div class="ci-name">${c.name}</div>
+                        <div class="ci-price">${c.price.toLocaleString('vi-VN')} ₫</div>
+                    </div>
+                    <div class="ci-action" onclick="toggleService('${c.id}')"><i class="fas fa-trash-alt"></i></div>
+                </div>
+                `;
+            }).join('');
+
+            // Tính giảm giá
+            const discount = isVip ? (subtotal * 0.05) : 0;
+            updateTotals(subtotal, discount);
+        }
+
+        function updateTotals(subtotal, discount) {
+            document.getElementById('c-subtotal').innerText = subtotal.toLocaleString('vi-VN') + ' ₫';
+            document.getElementById('c-discount').innerText = '-' + discount.toLocaleString('vi-VN') + ' ₫';
+            document.getElementById('c-total').innerText = (subtotal - discount).toLocaleString('vi-VN') + ' ₫';
+        }
+
+        function setPayment(el, method) {
+            document.querySelectorAll('.pm-btn').forEach(b => b.classList.remove('active'));
+            el.classList.add('active');
+            currentPayment = method;
+        }
+
+        // ==========================================================================
+        // 6. XUẤT PHIẾU (TICKET MODAL)
+        // ==========================================================================
+        function processCheckout() {
+            const name = document.getElementById('f-name').value;
+            if(!name) return alert("Vui lòng nhập tên Khách hàng trước khi thanh toán!");
+
+            const btn = document.getElementById('btn-checkout');
+            const oldText = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang Xử Lý Giao Dịch...';
+            btn.disabled = true;
+
+            setTimeout(() => {
+                // Tạo số mới
+                sttCounter++;
+                const newStt = "A" + sttCounter.toString().padStart(3, '0');
+                const serviceName = Cart.map(c => c.name).join(', ');
+                const totalText = document.getElementById('c-total').innerText;
+
+                // Thêm vào Queue
+                QueueList.unshift({
+                    stt: newStt, name: name, service: serviceName, status: 'wait'
                 });
+                renderQueue();
 
-                // Chuyển UI sang Box Vé Điện tử
-                document.getElementById('payment-box').style.display = 'none';
-                document.getElementById('ticket-result').style.display = 'block';
+                // Đổ dữ liệu ra phiếu in
+                document.getElementById('tk-time').innerText = new Date().toLocaleString('vi-VN');
+                document.getElementById('tk-stt').innerText = newStt;
+                document.getElementById('tk-name').innerText = name;
+                document.getElementById('tk-id').innerText = document.getElementById('f-id').value;
+                document.getElementById('tk-service').innerText = serviceName;
+                document.getElementById('tk-total').innerText = totalText + ` (${currentPayment})`;
+
+                // Mở Modal
+                new bootstrap.Modal(document.getElementById('ticketModal')).show();
+
+                // Reset UI
+                btn.innerHTML = oldText;
+                btn.disabled = false;
+                Cart = [];
+                document.querySelectorAll('input').forEach(i => i.value = '');
+                document.getElementById('f-id').value = "SVMS-NEW";
+                renderCatalog();
+                renderCart();
                 
-                // Đổ dữ liệu từ Queue Manager Python
-                document.getElementById('ticket-no').innerText = res.ticket.ticket_number;
-                document.getElementById('ticket-patient').innerText = res.ticket.patient_name;
-                document.getElementById('ticket-time').innerText = "Giờ xuất vé: " + res.ticket.issued_at;
-
-                showToast("Thanh toán thành công! Hãy hướng dẫn khách vào phòng khám.", "success");
-                loadAppointments(); // Refresh lại cột bên trái
-
-            } catch (err) {
-                showToast("Giao dịch lỗi: " + err.message, "error");
-            } finally {
-                btn.disabled = false; btn.innerHTML = '<i class="fas fa-check-circle fs-5"></i> Xác Nhận & Lấy Số Thứ Tự';
-            }
+            }, 1000);
         }
 
-        // 5. TÌM KIẾM NHANH TẠI BÀN (FRONTEND FILTER)
-        function filterTable() {
-            const input = document.getElementById("searchInput").value.toLowerCase();
-            const rows = document.querySelectorAll("#receptionTableBody tr");
-            rows.forEach(row => {
-                let text = row.innerText.toLowerCase();
-                row.style.display = text.includes(input) ? "" : "none";
-            });
+        function finishPrint() {
+            bootstrap.Modal.getInstance(document.getElementById('ticketModal')).hide();
+            showToast("Đã in phiếu và đẩy thông tin sang phòng Khám!");
         }
 
-        // 6. TIẾP NHẬN KHÁCH VÃNG LAI (WALK-IN MODAL)
-        async function openAddModal() {
-            document.getElementById('addModal').classList.add('active');
-            
-            try {
-                // Gắn thẳng vào API lấy Bệnh nhân và Danh mục vắc xin của SQL Server
-                const [patientsRes, vaccinesRes] = await Promise.all([
-                    ApiClient.fetchWithAuth('/api/admin/patients'), 
-                    ApiClient.fetchWithAuth('/api/admin/vaccine-catalog')
-                ]);
-                
-                const pSelect = document.getElementById('patient-select');
-                pSelect.innerHTML = patientsRes.patients.map(p => `<option value="${p.id}">${p.full_name} (${p.phone_number})</option>`).join('');
-                
-                const vSelect = document.getElementById('vaccine-select');
-                vSelect.innerHTML = vaccinesRes.map(v => `<option value="${v.id}">${v.name} - ${v.price.toLocaleString('vi-VN')}đ</option>`).join('');
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            renderQueue();
+            renderCatalog();
+        });
 
-            } catch (err) {
-                showToast("Lỗi tải danh mục từ CSDL", "error");
-            }
-        }
-
-        function closeAddModal() { document.getElementById('addModal').classList.remove('active'); }
-
-        async function saveWalkInAppointment() {
-            const btn = document.getElementById('btnSaveWalkin');
-            const pId = document.getElementById('patient-select').value;
-            const vId = document.getElementById('vaccine-select').value;
-
-            if(!pId || !vId) { showToast("Vui lòng chọn bệnh nhân và vắc-xin", "error"); return; }
-
-            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang nạp hồ sơ...';
-
-            try {
-                await ApiClient.fetchWithAuth('/api/reception/appointments', {
-                    method: 'POST',
-                    body: JSON.stringify({ patient_id: parseInt(pId), vaccine_id: parseInt(vId), center_id: 1 })
-                });
-                
-                showToast("Tạo hồ sơ thành công! Chuyển qua bước thanh toán.", "success");
-                closeAddModal();
-                loadAppointments();
-            } catch(err) {
-                showToast(err.message, "error");
-            } finally {
-                btn.disabled = false; btn.innerHTML = '<i class="fas fa-check me-2"></i>Tạo Lịch Khám';
-            }
-        }
-
-        // TOAST NOTIFICATION
-        function showToast(msg, type="info") {
-            const container = document.querySelector('.toast-container');
-            const bg = type === 'success' ? 'bg-success' : (type === 'error' ? 'bg-danger' : 'bg-primary');
-            const div = document.createElement('div');
-            div.className = `toast align-items-center text-white ${bg} border-0 show mb-2`;
-            div.innerHTML = `<div class="d-flex"><div class="toast-body fw-bold">${msg}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="this.parentElement.parentElement.remove()"></button></div>`;
-            container.appendChild(div);
-            setTimeout(() => div.remove(), 3500);
-        }
-
-        // Khởi chạy khi load trang
-        document.addEventListener("DOMContentLoaded", loadAppointments);
     </script>
 </body>
 </html>

@@ -1,557 +1,598 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Hệ Thống Kho Lạnh & Vắc-xin - SVMS Pro</title>
+    <title>SVMS Pro - Hệ Thống Quản Trị Kho & Cold Chain</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+    
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <style>
+        /* ==========================================================================
+           1. MASTER CSS VARIABLES (THEME: TEAL/CYAN FOR COLD CHAIN)
+           ========================================================================== */
         :root {
-            --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #3b82f6;
-            --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --info: #0ea5e9;
-            --text-main: #1e293b; --text-muted: #64748b;
-            --bg-body: #f8fafc; --glass-bg: rgba(255, 255, 255, 0.85);
-            --border-radius: 16px;
+            --primary: #0891b2; --primary-hover: #0e7490; --primary-light: #cffafe;
+            --secondary: #3b82f6; --secondary-light: #eff6ff;
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --info: #06b6d4;
+            --dark: #0f172a; --muted: #64748b; --border: #e2e8f0;
+            
+            --bg-main: #f8fafc;
+            --bg-panel: #ffffff;
+            --bg-hover: #f1f5f9;
+
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            --shadow-glow: 0 0 20px rgba(8, 145, 178, 0.3);
+            
+            --header-height: 70px;
         }
 
         body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #e0e7ff 0%, #f1f5f9 100%);
-            color: var(--text-main);
-            min-height: 100vh; margin: 0; overflow-x: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-main); color: var(--dark);
+            height: 100vh; overflow: hidden; display: flex; flex-direction: column; margin: 0;
         }
 
-        /* Tùy chỉnh thanh cuộn */
-        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
 
-        /* ================= SIDEBAR ================= */
-        .sidebar {
-            position: fixed; width: 260px; height: 100vh;
-            background: #0f172a; color: white;
-            box-shadow: 4px 0 20px rgba(0,0,0,0.1); z-index: 100;
+        /* ==========================================================================
+           2. APP HEADER
+           ========================================================================== */
+        .app-header {
+            height: var(--header-height); background: var(--bg-panel); border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+            box-shadow: var(--shadow-sm); z-index: 100;
         }
-        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); }
-        .sidebar-logo { font-size: 22px; font-weight: 700; color: #60a5fa; display: flex; align-items: center; gap: 10px; }
-        .sidebar-menu { list-style: none; padding: 20px 10px; margin: 0; }
-        .sidebar-menu a {
-            display: flex; align-items: center; gap: 15px; padding: 12px 20px;
-            color: #cbd5e1; text-decoration: none; border-radius: 12px;
-            font-weight: 500; transition: 0.3s; margin-bottom: 8px;
-        }
-        .sidebar-menu a:hover, .sidebar-menu a.active {
-            background: var(--primary); color: white; transform: translateX(5px);
-            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
-        }
+        .header-brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 900; color: var(--primary); }
+        .header-meta { display: flex; align-items: center; gap: 20px; }
+        .room-badge { background: var(--primary-light); color: var(--primary-hover); padding: 6px 16px; border-radius: 50px; font-weight: 800; font-size: 14px; display: flex; align-items: center; gap: 8px; border: 1px solid rgba(8, 145, 178, 0.2); }
+        .live-clock { font-family: monospace; font-size: 16px; font-weight: 700; color: var(--dark); padding: 6px 16px; border-radius: 8px; border: 1px solid var(--border); background: var(--bg-main); }
 
-        /* ================= MAIN CONTENT ================= */
-        .main-content { margin-left: 260px; padding: 30px; }
+        /* ==========================================================================
+           3. MAIN LAYOUT GRID
+           ========================================================================== */
+        .app-body { display: flex; flex: 1; height: calc(100vh - var(--header-height)); overflow: hidden; }
         
-        .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
-        .page-title h1 { font-size: 26px; font-weight: 800; margin: 0; background: linear-gradient(to right, var(--primary), #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .page-title p { color: var(--text-muted); font-size: 14px; margin: 5px 0 0 0; }
+        /* --- CỘT TRÁI: MONITOR & AI --- */
+        .monitor-sidebar { width: 360px; background: var(--bg-panel); border-right: 1px solid var(--border); display: flex; flex-direction: column; overflow-y: auto; z-index: 10; }
+        .sidebar-section { padding: 24px; border-bottom: 1px solid var(--border); }
+        .sidebar-title { font-size: 14px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 20px; display: flex; align-items: center; gap: 8px;}
 
-        /* ================= GLASS PANELS & GRIDS ================= */
-        .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 25px; }
-        .inventory-layout { display: grid; grid-template-columns: 1fr 380px; gap: 25px; }
+        /* IoT Temperature Gauge */
+        .temp-gauge-container { text-align: center; position: relative; padding: 20px; background: var(--bg-main); border-radius: 20px; border: 1px solid var(--border); }
+        .temp-value { font-size: 48px; font-weight: 900; color: var(--primary); font-family: monospace; line-height: 1; margin: 10px 0; transition: color 0.3s;}
+        .temp-status { font-size: 14px; font-weight: 800; padding: 6px 16px; border-radius: 50px; display: inline-block; transition: 0.3s; }
+        .status-safe { background: var(--primary-light); color: var(--primary-hover); }
+        .status-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); animation: pulse-red 1s infinite; }
         
-        .glass-panel {
-            background: var(--glass-bg); backdrop-filter: blur(20px);
-            border-radius: var(--border-radius); padding: 25px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.04); border: 1px solid rgba(255,255,255,0.6);
-            transition: 0.3s; position: relative; overflow: hidden;
-        }
-        .glass-panel:hover { transform: translateY(-3px); box-shadow: 0 15px 50px rgba(0,0,0,0.08); }
-        .section-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+        @keyframes pulse-red { 0% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); } 70% { box-shadow: 0 0 0 10px rgba(239,68,68,0); } 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0); } }
 
-        /* Kpi Card */
-        .kpi-card { display: flex; align-items: center; gap: 15px; }
-        .kpi-icon { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white;}
-        .kpi-details h4 { margin: 0; font-size: 24px; font-weight: 800; color: var(--text-main); }
-        .kpi-details p { margin: 0; font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;}
+        /* AI Predictor Box */
+        .ai-box { background: linear-gradient(145deg, #0f172a, #1e293b); border-radius: 20px; padding: 24px; color: white; position: relative; overflow: hidden; box-shadow: 0 10px 20px rgba(0,0,0,0.15); }
+        .ai-box::before { content: ''; position: absolute; top: -50px; right: -50px; width: 100px; height: 100px; background: var(--info); filter: blur(50px); opacity: 0.5; border-radius: 50%; }
+        .ai-suggest-item { background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.1); padding: 12px; border-radius: 12px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .ai-suggest-name { font-size: 13px; font-weight: 700; color: #e2e8f0; }
+        .ai-suggest-qty { font-size: 16px; font-weight: 900; color: var(--info); }
 
-        /* ================= BẢNG TỒN KHO ================= */
-        .table { margin: 0; border-collapse: separate; border-spacing: 0 8px; }
-        .table thead th { border: none; color: var(--text-muted); font-size: 13px; font-weight: 600; padding: 0 15px 10px 15px; }
-        .table tbody tr { background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.02); transition: 0.2s; }
-        .table tbody tr:hover { transform: scale(1.01); box-shadow: 0 5px 15px rgba(0,0,0,0.06); }
-        .table td { border: none; padding: 15px; vertical-align: middle; }
-        .table td:first-child { border-radius: 12px 0 0 12px; }
-        .table td:last-child { border-radius: 0 12px 12px 0; }
+        /* Transaction History */
+        .tx-list { display: flex; flex-direction: column; gap: 12px; }
+        .tx-item { display: flex; align-items: center; gap: 12px; padding: 12px; background: white; border: 1px solid var(--border); border-radius: 12px; }
+        .tx-icon { width: 36px; height: 36px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+        .tx-in { background: var(--primary-light); color: var(--primary); }
+        .tx-out { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+        .tx-info h5 { margin: 0 0 4px 0; font-size: 13px; font-weight: 800; color: var(--dark); }
+        .tx-info p { margin: 0; font-size: 11px; color: var(--muted); }
+        .tx-qty { margin-left: auto; font-weight: 900; font-size: 14px; }
+        .tx-in-qty { color: var(--primary); }
+        .tx-out-qty { color: var(--warning); }
 
-        /* Progress Bar Tồn kho */
-        .stock-container { margin-top: 8px; }
-        .stock-text { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: var(--text-muted); margin-bottom: 4px; }
-        .stock-bar { height: 6px; background: #e2e8f0; border-radius: 4px; overflow: hidden; }
-        .stock-progress { height: 100%; border-radius: 4px; transition: width 0.8s ease; }
-        .bg-gradient-success { background: linear-gradient(90deg, #10b981, #34d399); }
-        .bg-gradient-warning { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
-        .bg-gradient-danger { background: linear-gradient(90deg, #ef4444, #f87171); }
-
-        /* Badges & Buttons */
-        .badge-custom { padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 11px; }
-        .action-btn { width: 32px; height: 32px; border-radius: 8px; border: none; display: inline-flex; align-items: center; justify-content: center; transition: 0.2s; color: white;}
-        .btn-edit { background: var(--warning); }
-        .btn-delete { background: var(--danger); }
-        .action-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        /* --- CỘT PHẢI: MAIN INVENTORY WORKSPACE --- */
+        .main-workspace { flex: 1; background: var(--bg-main); overflow-y: auto; padding: 30px; display: flex; flex-direction: column; gap: 24px; }
         
-        .btn-gradient { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 600; transition: 0.3s; }
-        .btn-gradient:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(37,99,235,0.3); color: white;}
+        /* KPI Cards */
+        .kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+        .kpi-card { background: var(--bg-panel); padding: 20px; border-radius: 20px; border: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow-sm); transition: 0.3s; }
+        .kpi-card:hover { transform: translateY(-3px); box-shadow: var(--shadow-md); }
+        .kpi-info h4 { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+        .kpi-info div { font-size: 28px; font-weight: 900; color: var(--dark); line-height: 1; }
+        .kpi-icon { width: 56px; height: 56px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+        .kpi-1 { background: var(--primary-light); color: var(--primary); }
+        .kpi-2 { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+        .kpi-3 { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+        .kpi-4 { background: rgba(16, 185, 129, 0.1); color: var(--success); }
 
-        /* ================= IOT TEMP SENSOR ================= */
-        .temp-sensor-card { text-align: center; padding: 30px 20px; }
-        .temp-circle { 
-            width: 160px; height: 160px; border-radius: 50%; border: 8px solid #e2e8f0; 
-            margin: 0 auto 20px auto; display: flex; align-items: center; justify-content: center;
-            font-size: 38px; font-weight: 800; color: var(--primary); transition: 0.5s;
-            position: relative;
-        }
-        /* Hiệu ứng chớp đỏ khi cảnh báo */
-        @keyframes pulse-danger { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
-        .temp-circle.danger { border-color: var(--danger); color: var(--danger); animation: pulse-danger 1.5s infinite; }
-        .temp-circle.warning { border-color: var(--warning); color: var(--warning); }
+        /* Toolbar & Table */
+        .data-panel { background: var(--bg-panel); border-radius: 20px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .panel-toolbar { padding: 20px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: rgba(248,250,252,0.5); }
+        
+        .search-wrapper { position: relative; width: 300px; }
+        .search-wrapper i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+        .search-wrapper input { width: 100%; padding: 10px 16px 10px 42px; border: 1px solid var(--border); border-radius: 50px; font-size: 14px; background: white; transition: 0.3s; }
+        .search-wrapper input:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px var(--primary-light); }
 
-        /* ================= MODAL ================= */
-        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.7); backdrop-filter: blur(5px); z-index: 1050; align-items: center; justify-content: center; }
-        .modal-overlay.active { display: flex; animation: fadeIn 0.3s ease; }
-        .modal-content-custom { background: white; width: 100%; max-width: 550px; border-radius: 20px; padding: 30px; box-shadow: 0 25px 50px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto;}
-        .form-label { font-weight: 600; color: var(--text-muted); font-size: 13px; }
-        .form-control { border-radius: 10px; border: 2px solid #e2e8f0; padding: 10px 15px; transition: 0.3s; box-shadow: none !important;}
-        .form-control:focus { border-color: var(--primary); }
+        .btn-action { padding: 10px 20px; border-radius: 50px; font-weight: 700; font-size: 14px; border: none; cursor: pointer; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-add { background: linear-gradient(135deg, var(--primary), var(--primary-hover)); color: white; box-shadow: var(--shadow-glow); }
+        .btn-add:hover { transform: translateY(-2px); box-shadow: 0 8px 15px rgba(8, 145, 178, 0.4); }
+        .btn-audit { background: white; border: 2px solid var(--border); color: var(--dark); }
+        .btn-audit:hover { background: var(--bg-hover); border-color: var(--primary); color: var(--primary); }
 
-        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+        /* Table Design */
+        .table-responsive { flex: 1; overflow-y: auto; }
+        .table { width: 100%; border-collapse: collapse; margin: 0; }
+        .table th { background: var(--bg-hover); padding: 16px 24px; font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; position: sticky; top: 0; z-index: 10; border-bottom: 2px solid var(--border); }
+        .table td { padding: 16px 24px; vertical-align: middle; border-bottom: 1px solid var(--border); font-size: 14px; color: var(--dark); font-weight: 600; }
+        .table tbody tr:hover { background: rgba(248,250,252,0.8); }
+        
+        .batch-badge { font-family: monospace; background: var(--bg-hover); padding: 4px 10px; border-radius: 6px; font-size: 13px; border: 1px solid var(--border); }
+        
+        /* Dual Progress Bar */
+        .stock-container { display: flex; align-items: center; gap: 12px; }
+        .stock-val { width: 40px; font-weight: 900; font-size: 15px; }
+        .stock-bar-bg { flex: 1; height: 8px; background: var(--border); border-radius: 10px; overflow: hidden; }
+        .stock-bar-fill { height: 100%; border-radius: 10px; transition: width 0.5s ease, background-color 0.5s ease; }
+
+        .status-badge { padding: 4px 12px; border-radius: 50px; font-size: 11px; font-weight: 800; text-transform: uppercase; }
+        .bg-ok { background: var(--primary-light); color: var(--primary-hover); }
+        .bg-warn { background: rgba(245, 158, 11, 0.15); color: var(--warning); }
+        .bg-err { background: rgba(239, 68, 68, 0.15); color: var(--danger); }
+
+        .btn-icon { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--border); background: white; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; margin-left: 4px; }
+        .btn-icon:hover { background: var(--primary); color: white; border-color: var(--primary); }
+
+        /* ==========================================================================
+           4. MODAL & TOAST
+           ========================================================================== */
+        .modal-content { border-radius: 20px; border: none; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+        .modal-header { border-bottom: 1px solid var(--border); padding: 20px 24px; background: var(--bg-hover); border-radius: 20px 20px 0 0; }
+        .modal-title { font-weight: 900; color: var(--dark); font-size: 18px; }
+        .modal-body { padding: 24px; }
+        .modal-footer { border-top: 1px solid var(--border); padding: 20px 24px; }
+        
+        .form-label { font-weight: 800; font-size: 12px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+        .form-control, .form-select { padding: 12px 16px; border-radius: 12px; border: 2px solid var(--border); font-weight: 600; font-size: 14px; transition: 0.3s; }
+        .form-control:focus, .form-select:focus { border-color: var(--primary); box-shadow: 0 0 0 4px var(--primary-light); outline: none; }
+
+        #toast-zone { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .sys-toast { background: white; padding: 16px 24px; border-radius: 12px; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 14px; animation: slideIn 0.3s ease; border-left: 5px solid var(--primary); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
     </style>
 </head>
 <body>
 
-    <aside class="sidebar">
-        <div class="sidebar-header">
-            <div class="sidebar-logo"><i class="fas fa-snowflake"></i> SVMS ColdChain</div>
+    <header class="app-header">
+        <div class="header-brand"><i class="fas fa-snowflake"></i> SVMS Cold Chain & Inventory</div>
+        <div class="header-meta">
+            <div class="room-badge"><i class="fas fa-box-open"></i> Kho Tổng - Nhiệt độ tiêu chuẩn: 2°C - 8°C</div>
+            <div class="live-clock" id="sys-clock">00:00:00</div>
+            <button class="btn btn-light rounded-circle shadow-sm" style="width:40px;height:40px;" onclick="location.reload()"><i class="fas fa-sync-alt text-primary"></i></button>
         </div>
-        <ul class="sidebar-menu">
-            <li><a href="admin_dashboard.html"><i class="fas fa-chart-pie"></i> Tổng quan</a></li>
-            <li><a href="le_tan_xep_so.html"><i class="fas fa-desktop"></i> Lễ tân & Thu ngân</a></li>
-            <li><a href="bac_si_kham.html"><i class="fas fa-user-doctor"></i> Phân ca Trực</a></li>
-            <li><a href="#" class="active"><i class="fas fa-boxes-stacked"></i> Kho Vắc-xin</a></li>
-        </ul>
-    </aside>
+    </header>
 
-    <main class="main-content">
-        <div class="top-header">
-            <div class="page-title">
-                <h1>Hệ Thống Kho Lạnh & Vắc-xin</h1>
-                <p>Giám sát IoT thời gian thực & Phân tích chuỗi cung ứng</p>
+    <div class="app-body">
+        
+        <aside class="monitor-sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-title"><i class="fas fa-satellite-dish"></i> Cảm Biến Kho Lạnh T-01</div>
+                <div class="temp-gauge-container">
+                    <i class="fas fa-thermometer-half fa-2x text-muted mb-2"></i>
+                    <div class="temp-value" id="iot-temp">4.5°C</div>
+                    <div class="temp-status status-safe" id="iot-status"><i class="fas fa-check-circle"></i> Đạt Chuẩn 2-8°C</div>
+                    <div style="font-size: 11px; color: var(--muted); margin-top: 15px;">Đồng bộ lần cuối: <span id="iot-sync">Vừa xong</span></div>
+                </div>
             </div>
-            <button class="btn-gradient" onclick="openModal()">
-                <i class="fas fa-truck-loading"></i> Nhập Lô Mới
-            </button>
-        </div>
 
-        <div class="dashboard-grid">
-            <div class="glass-panel kpi-card" style="padding: 20px;">
-                <div class="kpi-icon bg-primary"><i class="fas fa-boxes"></i></div>
-                <div class="kpi-details">
-                    <p>Tổng Tồn Kho</p>
-                    <h4 id="kpi-total">0</h4>
-                </div>
-            </div>
-            <div class="glass-panel kpi-card" style="padding: 20px;">
-                <div class="kpi-icon bg-success"><i class="fas fa-check-circle"></i></div>
-                <div class="kpi-details">
-                    <p>Lô Đang Hoạt Động</p>
-                    <h4 id="kpi-active">0</h4>
-                </div>
-            </div>
-            <div class="glass-panel kpi-card" style="padding: 20px;">
-                <div class="kpi-icon bg-warning"><i class="fas fa-hourglass-half"></i></div>
-                <div class="kpi-details">
-                    <p>Sắp Hết Hạn (<30 Ngày)</p>
-                    <h4 id="kpi-expiring">0</h4>
-                </div>
-            </div>
-            <div class="glass-panel kpi-card" style="padding: 20px;">
-                <div class="kpi-icon bg-danger"><i class="fas fa-exclamation-triangle"></i></div>
-                <div class="kpi-details">
-                    <p>Lô Hết Hàng (Cảnh Báo)</p>
-                    <h4 id="kpi-out">0</h4>
-                </div>
-            </div>
-        </div>
-
-        <div class="inventory-layout">
-            
-            <div class="glass-panel">
-                <div class="section-title">
-                    <span><i class="fas fa-list-ul text-primary"></i> Chi Tiết Các Lô Đang Lưu Trữ</span>
-                    <div style="display: flex; gap: 10px;">
-                        <input type="text" id="searchInput" class="form-control" placeholder="Tìm tên vắc-xin, số lô..." style="width: 200px; padding: 6px 15px;" onkeyup="filterTable()">
-                        <button class="btn btn-light" onclick="loadInventory()"><i class="fas fa-sync-alt"></i></button>
+            <div class="sidebar-section">
+                <div class="sidebar-title"><i class="fas fa-brain"></i> AI Dự Báo Nhu Cầu (7 Ngày Tới)</div>
+                <div class="ai-box">
+                    <div class="mb-3" style="font-size: 13px; color: #94a3b8;">Dựa trên 145 lịch hẹn sắp tới, hệ thống AI đề xuất nhập thêm:</div>
+                    <div class="ai-suggest-item">
+                        <span class="ai-suggest-name">6 in 1 Hexaxim</span>
+                        <span class="ai-suggest-qty">+ 45 liều</span>
+                    </div>
+                    <div class="ai-suggest-item">
+                        <span class="ai-suggest-name">Phế cầu Synflorix</span>
+                        <span class="ai-suggest-qty">+ 20 liều</span>
+                    </div>
+                    <div class="ai-suggest-item" style="border-color: rgba(245, 158, 11, 0.3); background: rgba(245, 158, 11, 0.1);">
+                        <span class="ai-suggest-name text-warning">Cúm Vaxigrip</span>
+                        <span class="ai-suggest-qty text-warning">Sắp cháy kho</span>
                     </div>
                 </div>
-                
-                <div class="table-responsive" style="max-height: 500px; overflow-y: auto;">
-                    <table class="table" id="inventoryTable">
-                        <thead style="position: sticky; top: 0; background: var(--glass-bg); z-index: 10;">
+            </div>
+
+            <div class="sidebar-section" style="flex: 1;">
+                <div class="sidebar-title"><i class="fas fa-history"></i> Lịch Sử Giao Dịch Gần Đây</div>
+                <div class="tx-list" id="tx-list">
+                    </div>
+            </div>
+        </aside>
+
+        <main class="main-workspace">
+            
+            <div class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-info"><h4>Tổng Tồn Kho</h4><div id="kpi-total">0</div></div>
+                    <div class="kpi-icon kpi-1"><i class="fas fa-cubes"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-info"><h4>Sắp Hết Hàng</h4><div id="kpi-low" class="text-warning">0</div></div>
+                    <div class="kpi-icon kpi-2"><i class="fas fa-exclamation-circle"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-info"><h4>Sắp Hết Hạn</h4><div id="kpi-exp" class="text-danger">0</div></div>
+                    <div class="kpi-icon kpi-3"><i class="fas fa-calendar-times"></i></div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-info"><h4>Tổng Giá Trị (VNĐ)</h4><div id="kpi-val" style="font-size: 22px;">0</div></div>
+                    <div class="kpi-icon kpi-4"><i class="fas fa-money-bill-wave"></i></div>
+                </div>
+            </div>
+
+            <div class="data-panel animate__animated animate__fadeInUp">
+                <div class="panel-toolbar">
+                    <div class="search-wrapper">
+                        <i class="fas fa-search"></i>
+                        <input type="text" id="search-input" placeholder="Tìm tên vắc-xin, lô thuốc..." onkeyup="renderTable()">
+                    </div>
+                    <div class="d-flex gap-3">
+                        <button class="btn-action btn-audit" onclick="simulateAudit()"><i class="fas fa-clipboard-check"></i> Kiểm Kê Chớp Nhoáng</button>
+                        <button class="btn-action btn-add" onclick="openModal()"><i class="fas fa-plus-circle"></i> Nhập Lô Mới</button>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
                             <tr>
-                                <th>Tên Vắc-xin</th>
-                                <th>Số Lô (Batch)</th>
-                                <th>Tồn Thực Tế / Tổng</th>
-                                <th>Hạn Sử Dụng</th>
+                                <th>Tên Vắc-xin & NSX</th>
+                                <th>Số Lô (Lot/Batch)</th>
+                                <th>Tiến Trình Tồn Kho</th>
+                                <th>Ngày Hết Hạn</th>
                                 <th>Trạng Thái</th>
-                                <th class="text-end">Thao tác</th>
+                                <th style="text-align: right;">Thao Tác</th>
                             </tr>
                         </thead>
-                        <tbody id="inventoryTableBody">
-                            <tr><td colspan="6" class="text-center py-4"><div class="spinner-border text-primary"></div></td></tr>
-                        </tbody>
+                        <tbody id="inventory-tbody">
+                            </tbody>
                     </table>
                 </div>
             </div>
 
-            <div>
-                <div class="glass-panel temp-sensor-card">
-                    <h4 style="font-weight: 700; margin-bottom: 25px;"><i class="fas fa-temperature-low text-info"></i> Nhiệt Độ Tủ Lạnh Trung Tâm</h4>
-                    
-                    <div class="temp-circle" id="tempCircle">
-                        <span id="current-temp">--°C</span>
-                    </div>
+        </main>
+    </div>
 
-                    <h5 id="temp-status-text" style="font-weight: 700; color: var(--success); margin-bottom: 20px;">ĐANG TẢI...</h5>
-                    
-                    <button id="refreshTempBtn" class="btn btn-outline-primary w-100" style="font-weight: 600; border-radius: 10px;" onclick="refreshTempSensor()">
-                        <i class="fas fa-satellite-dish"></i> Đồng bộ cảm biến IoT
-                    </button>
+    <div class="modal fade" id="batchModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle"><i class="fas fa-box-open text-primary me-2"></i> Nhập Lô Vắc-xin Mới</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
-
-                <div class="glass-panel mt-4" style="background: linear-gradient(135deg, #1e293b, #0f172a); color: white; border: none;">
-                    <h5 style="font-weight: 700; margin-bottom: 15px; color: #60a5fa;"><i class="fas fa-robot"></i> Trợ Lý Kho AI (Gợi ý)</h5>
-                    <div id="ai-suggestions" style="font-size: 14px; line-height: 1.6; color: #cbd5e1;">
-                        <div class="spinner-border spinner-border-sm text-info"></div> Đang phân tích dữ liệu tồn kho...
-                    </div>
+                <div class="modal-body">
+                    <form id="batchForm" onsubmit="saveBatch(event)">
+                        <input type="hidden" id="f-id">
+                        <div class="row g-4">
+                            <div class="col-md-6">
+                                <label class="form-label">Tên Vắc-xin *</label>
+                                <input type="text" class="form-control" id="f-name" required placeholder="VD: 6 trong 1 Hexaxim">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Hãng Sản Xuất *</label>
+                                <input type="text" class="form-control" id="f-mfg" required placeholder="VD: Sanofi Pasteur">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Số Lô (Lot No.) *</label>
+                                <input type="text" class="form-control text-uppercase" id="f-batch" required placeholder="VD: LOT-1234">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Số Lượng (Liều) *</label>
+                                <input type="number" class="form-control fw-bold text-primary" id="f-qty" required min="1">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Định Mức Tối Đa *</label>
+                                <input type="number" class="form-control" id="f-max" required min="1" value="500">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Hạn Sử Dụng (EXP) *</label>
+                                <input type="date" class="form-control" id="f-exp" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Đơn giá nhập (VNĐ)</label>
+                                <input type="number" class="form-control" id="f-price" value="0">
+                            </div>
+                        </div>
+                    </form>
                 </div>
-            </div>
-
-        </div>
-    </main>
-
-    <div class="modal-overlay" id="inventoryModal">
-        <div class="modal-content-custom">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="m-0 fw-bold" id="modalTitle">Nhập Lô Vắc-xin Mới</h4>
-                <button type="button" class="btn-close" onclick="closeModal()"></button>
-            </div>
-            
-            <input type="hidden" id="batch-id"> 
-            
-            <div id="create-fields">
-                <div class="mb-3">
-                    <label class="form-label">Chọn Danh mục Vắc-xin</label>
-                    <select id="vaccine-select" class="form-select form-control"></select>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-light fw-bold px-4 rounded-pill border" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" form="batchForm" class="btn-action btn-add"><i class="fas fa-save"></i> Lưu Dữ Liệu Lô</button>
                 </div>
-                <div class="mb-3">
-                    <label class="form-label">Chọn Chi nhánh nhập kho</label>
-                    <select id="center-select" class="form-select form-control"></select>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Số Lô (Batch Number)</label>
-                    <input type="text" id="batch-number" class="form-control" placeholder="VD: HEXA-2026-A1">
-                </div>
-                <div class="row">
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Ngày sản xuất</label>
-                        <input type="date" id="mfg-date" class="form-control">
-                    </div>
-                    <div class="col-md-6 mb-3">
-                        <label class="form-label">Ngày hết hạn</label>
-                        <input type="date" id="exp-date" class="form-control">
-                    </div>
-                </div>
-                <div class="mb-4">
-                    <label class="form-label">Tổng liều lượng nhập (Stock)</label>
-                    <input type="number" id="total-stock" class="form-control" value="100" min="1">
-                </div>
-            </div>
-
-            <div id="update-fields" style="display:none;">
-                <div class="alert alert-info" style="font-size: 13px;">
-                    <i class="fas fa-info-circle"></i> Chế độ kiểm kê: Bạn chỉ được phép điều chỉnh số lượng tồn kho thực tế do vỡ/hỏng hoặc thay đổi trạng thái lô hàng.
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Số lượng tồn kho thực tế</label>
-                    <input type="number" id="available-stock" class="form-control" min="0">
-                </div>
-                <div class="mb-4">
-                    <label class="form-label">Trạng thái Lô hàng</label>
-                    <select id="batch-status" class="form-select form-control">
-                        <option value="active">Bình thường (Active)</option>
-                        <option value="out_of_stock">Hết hàng (Out of stock)</option>
-                        <option value="expired">Đã hủy/Hết hạn (Expired)</option>
-                    </select>
-                </div>
-            </div>
-
-            <div class="d-flex gap-2 justify-content-end border-top pt-3 mt-2">
-                <button class="btn btn-light fw-bold" onclick="closeModal()">Hủy bỏ</button>
-                <button class="btn btn-primary fw-bold px-4" id="btnSave" onclick="saveBatch()">
-                    <i class="fas fa-save me-2"></i>Lưu Dữ Liệu
-                </button>
             </div>
         </div>
     </div>
 
-    <div class="toast-container"></div>
+    <div id="toast-zone"></div>
 
-    <script src="../assets/js/api_client.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        // Bảo vệ trang
-        ApiClient.requireLogin();
+        // ==========================================================================
+        // 1. MOCK DATABASE (Enterprise Level)
+        // ==========================================================================
+        
+        // Khởi tạo ngày giả lập cho HSD
+        const today = new Date();
+        const d1 = new Date(today); d1.setMonth(d1.getMonth() + 12);
+        const d2 = new Date(today); d2.setMonth(d2.getMonth() + 6);
+        const d3 = new Date(today); d3.setDate(d3.getDate() + 15); // Sắp hết hạn
+        const d4 = new Date(today); d4.setDate(d4.getDate() - 5);  // Đã hết hạn
 
-        // 1. TẢI DỮ LIỆU TỪ SQL SERVER
-        async function loadInventory() {
-            const tbody = document.getElementById('inventoryTableBody');
-            try {
-                const data = await ApiClient.fetchWithAuth('/api/admin/inventory');
-                
-                // Cập nhật KPI Dashboards
-                document.getElementById('kpi-total').innerText = data.summary.total_stock.toLocaleString('vi-VN');
-                document.getElementById('kpi-active').innerText = data.summary.active_batches;
-                document.getElementById('kpi-expiring').innerText = data.summary.expiring_soon;
-                document.getElementById('kpi-out').innerText = data.summary.out_of_stock;
+        let InventoryDB = [
+            { id: 1, name: "6 trong 1 Hexaxim", mfg: "Sanofi Pasteur (Pháp)", batch: "LOT-HX-992", qty: 420, max: 500, exp: d1.toISOString().split('T')[0], price: 850000 },
+            { id: 2, name: "Phế cầu PCV13", mfg: "Pfizer (Bỉ)", batch: "LOT-PC-115", qty: 215, max: 300, exp: d2.toISOString().split('T')[0], price: 900000 },
+            { id: 3, name: "Cúm Vaxigrip", mfg: "Sanofi (Pháp)", batch: "LOT-VG-008", qty: 45, max: 400, exp: d1.toISOString().split('T')[0], price: 250000 }, // Tồn thấp
+            { id: 4, name: "Thủy đậu Varivax", mfg: "MSD (Mỹ)", batch: "LOT-VV-772", qty: 180, max: 200, exp: d3.toISOString().split('T')[0], price: 700000 }, // Sắp hết hạn
+            { id: 5, name: "Sởi - Quai bị - Rubella", mfg: "SII (Ấn Độ)", batch: "LOT-MMR-01", qty: 0, max: 150, exp: d4.toISOString().split('T')[0], price: 180000 } // Hết hàng & Hết hạn
+        ];
 
-                if (!data.batches || data.batches.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted"><i class="fas fa-box-open fs-2 mb-2 d-block"></i>Kho hiện đang trống.</td></tr>';
-                    document.getElementById('ai-suggestions').innerHTML = 'Kho đang trống, vui lòng nhập hàng.';
-                    return;
-                }
+        let TxHistory = [
+            { type: 'out', name: '6 trong 1 Hexaxim', qty: 1, time: '10:45 AM', reason: 'BS. Trực xuất tiêm' },
+            { type: 'out', name: 'Phế cầu PCV13', qty: 1, time: '10:30 AM', reason: 'BS. Trực xuất tiêm' },
+            { type: 'in', name: 'Cúm Vaxigrip', qty: 50, time: '08:00 AM', reason: 'Nhập từ tổng kho' }
+        ];
 
-                tbody.innerHTML = '';
-                let aiHints = []; // Mảng chứa câu gợi ý AI
-                
-                data.batches.forEach(item => {
-                    // Logic Progress bar
-                    let initial = item.initial_stock || item.available_stock; // Phòng hờ lỗi DB
-                    if(initial === 0) initial = 1;
-                    let percent = Math.min((item.available_stock / initial) * 100, 100);
-                    
-                    let barClass = 'bg-gradient-success';
-                    if (percent <= 20 || item.available_stock <= 10) barClass = 'bg-gradient-danger';
-                    else if (percent <= 50) barClass = 'bg-gradient-warning';
+        let batchModal;
 
-                    // Logic Trạng thái
-                    let statusHtml = '';
-                    let isExpired = new Date(item.expiry_date) < new Date();
-                    
-                    if(isExpired || item.status === 'expired') {
-                        statusHtml = '<span class="badge-custom bg-danger text-white"><i class="fas fa-ban"></i> Hết hạn/Hủy</span>';
-                        aiHints.push(`Lô <b>${item.vaccine_name}</b> (${item.batch_number}) đã hết hạn. Cần tiêu hủy ngay!`);
-                    } else if (item.status === 'out_of_stock' || item.available_stock === 0) {
-                        statusHtml = '<span class="badge-custom bg-danger text-white"><i class="fas fa-exclamation-circle"></i> Hết hàng</span>';
-                        aiHints.push(`Lô <b>${item.vaccine_name}</b> đã cạn kiệt. Yêu cầu nhập thêm hàng.`);
-                    } else if (item.status === 'expiring_soon') {
-                        statusHtml = '<span class="badge-custom bg-warning text-dark"><i class="fas fa-hourglass-half"></i> Sắp hết hạn</span>';
-                        aiHints.push(`Ưu tiên xuất lô <b>${item.vaccine_name}</b> (${item.batch_number}) vì sắp hết hạn.`);
-                    } else {
-                        statusHtml = '<span class="badge-custom bg-success text-white"><i class="fas fa-check-circle"></i> Ổn định</span>';
-                    }
+        // ==========================================================================
+        // 2. UI HELPERS & REAL-TIME SIMULATIONS
+        // ==========================================================================
+        setInterval(() => { document.getElementById('sys-clock').innerText = new Date().toLocaleTimeString('vi-VN', {hour12: false}); }, 1000);
 
-                    // Render dòng
-                    tbody.innerHTML += `
-                        <tr class="${isExpired ? 'bg-light' : ''}">
-                            <td><strong class="${isExpired ? 'text-danger text-decoration-line-through' : 'text-primary'}">${item.vaccine_name}</strong>
-                                <br><small class="text-muted"><i class="fas fa-map-marker-alt"></i> ${item.center_name}</small>
-                            </td>
-                            <td class="fw-bold text-muted">${item.batch_number}</td>
-                            <td>
-                                <div class="stock-container">
-                                    <div class="stock-text">
-                                        <span style="color: ${barClass === 'bg-gradient-danger' ? 'var(--danger)' : 'inherit'}">${item.available_stock} liều</span>
-                                        <span>${initial} liều</span>
-                                    </div>
-                                    <div class="stock-bar"><div class="stock-progress ${barClass}" style="width: ${percent}%;"></div></div>
-                                </div>
-                            </td>
-                            <td class="${isExpired ? 'text-danger fw-bold' : ''}">${new Date(item.expiry_date).toLocaleDateString('vi-VN')}</td>
-                            <td>${statusHtml}</td>
-                            <td class="text-end">
-                                <button class="action-btn btn-edit" title="Kiểm kê" onclick="openModal(${item.id}, ${item.available_stock}, '${item.status}')"><i class="fas fa-pen"></i></button>
-                                <button class="action-btn btn-delete ms-1" title="Hủy lô" onclick="deleteBatch(${item.id})"><i class="fas fa-trash"></i></button>
-                            </td>
-                        </tr>
-                    `;
-                });
-
-                // Cập nhật AI Box
-                if (aiHints.length > 0) {
-                    document.getElementById('ai-suggestions').innerHTML = '<ul style="padding-left: 20px; margin: 0;">' + aiHints.slice(0, 3).map(h => `<li style="margin-bottom: 8px;">${h}</li>`).join('') + '</ul>';
-                } else {
-                    document.getElementById('ai-suggestions').innerHTML = '<i class="fas fa-check-circle text-success"></i> Kho đang vận hành cực kỳ trơn tru. Không phát hiện rủi ro.';
-                }
-
-            } catch (error) {
-                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-danger py-4"><i class="fas fa-wifi"></i> Mất kết nối CSDL SQL Server!</td></tr>';
-            }
+        function showToast(msg, type='success') {
+            const z = document.getElementById('toast-zone');
+            const t = document.createElement('div');
+            t.className = 'sys-toast';
+            t.style.borderLeftColor = type === 'success' ? 'var(--success)' : (type === 'error' ? 'var(--danger)' : 'var(--warning)');
+            const icon = type === 'success' ? 'fa-check-circle text-success' : (type === 'error' ? 'fa-times-circle text-danger' : 'fa-exclamation-triangle text-warning');
+            t.innerHTML = `<i class="fas ${icon} fs-4"></i> ${msg}`;
+            z.appendChild(t);
+            setTimeout(() => t.remove(), 3000);
         }
 
-        // 2. MỞ MODAL THÊM / CẬP NHẬT
-        async function openModal(recordId = null, currentStock = 0, currentStatus = 'active') {
-            document.getElementById('inventoryModal').classList.add('active');
+        // Mô phỏng Cảm biến Nhiệt độ Tủ lạnh (IoT)
+        function startTempMonitor() {
+            const tempEl = document.getElementById('iot-temp');
+            const statusEl = document.getElementById('iot-status');
+            const syncEl = document.getElementById('iot-sync');
+
+            setInterval(() => {
+                // Random nhiệt độ từ 3.0 đến 8.5
+                let temp = (Math.random() * (8.5 - 3.0) + 3.0).toFixed(1);
+                tempEl.innerText = `${temp}°C`;
+                
+                const now = new Date();
+                syncEl.innerText = `${now.getHours()}:${now.getMinutes()}:${now.getSeconds()}`;
+
+                if (temp > 8.0 || temp < 2.0) {
+                    tempEl.style.color = 'var(--danger)';
+                    statusEl.className = 'temp-status status-danger';
+                    statusEl.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Cảnh Báo Lệch Nhiệt';
+                    if(Math.random() > 0.8) showToast(`CẢNH BÁO TỦ LẠNH: Nhiệt độ hiện tại ${temp}°C vượt ngưỡng an toàn!`, 'error');
+                } else {
+                    tempEl.style.color = 'var(--primary)';
+                    statusEl.className = 'temp-status status-safe';
+                    statusEl.innerHTML = '<i class="fas fa-check-circle"></i> Đạt Chuẩn 2-8°C';
+                }
+            }, 3000);
+        }
+
+        // ==========================================================================
+        // 3. CORE LOGIC (Render Table, KPI, History)
+        // ==========================================================================
+        function calculateStatus(item) {
+            const now = new Date();
+            const exp = new Date(item.exp);
+            const daysLeft = Math.ceil((exp - now) / (1000 * 60 * 60 * 24));
+            const stockPct = (item.qty / item.max) * 100;
+
+            let status = { text: "Ổn định", class: "bg-ok" };
             
-            if (recordId) {
-                document.getElementById('modalTitle').innerText = "Kiểm kê & Điều chỉnh Lô";
-                document.getElementById('batch-id').value = recordId;
-                document.getElementById('create-fields').style.display = 'none';
-                document.getElementById('update-fields').style.display = 'block';
-                
-                document.getElementById('available-stock').value = currentStock;
-                document.getElementById('batch-status').value = currentStatus;
-            } else {
-                document.getElementById('modalTitle').innerText = "Khai báo Lô Vắc-xin Mới";
-                document.getElementById('batch-id').value = '';
-                document.getElementById('create-fields').style.display = 'block';
-                document.getElementById('update-fields').style.display = 'none';
-                
-                document.getElementById('batch-number').value = '';
-                document.getElementById('total-stock').value = 100;
-                
-                // Kéo API Danh mục vắc-xin và Danh sách Trung tâm
-                try {
-                    const [catRes, centerRes] = await Promise.all([
-                        ApiClient.fetchWithAuth('/api/admin/vaccine-catalog'),
-                        ApiClient.fetchWithAuth('/api/admin/centers')
-                    ]);
-                    
-                    document.getElementById('vaccine-select').innerHTML = catRes.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-                    document.getElementById('center-select').innerHTML = centerRes.centers.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
-                } catch(e) { showToast("Lỗi tải danh mục từ SQL Server", "error"); }
-            }
+            if (daysLeft < 0) status = { text: "Hết Hạn", class: "bg-err" };
+            else if (daysLeft <= 30) status = { text: "Sắp Hết Hạn", class: "bg-warn" };
+            else if (item.qty === 0) status = { text: "Hết Hàng", class: "bg-err" };
+            else if (stockPct < 20) status = { text: "Tồn Kho Thấp", class: "bg-warn" };
+
+            return { ...status, daysLeft, stockPct };
         }
 
-        function closeModal() { document.getElementById('inventoryModal').classList.remove('active'); }
-
-        // 3. LƯU DỮ LIỆU
-        async function saveBatch() {
-            const btn = document.getElementById('btnSave');
-            const recordId = document.getElementById('batch-id').value;
-
-            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang xử lý...';
-
-            try {
-                if (recordId) {
-                    await ApiClient.fetchWithAuth(`/api/admin/inventory/${recordId}`, {
-                        method: 'PUT',
-                        body: JSON.stringify({ 
-                            available_stock: parseInt(document.getElementById('available-stock').value),
-                            status: document.getElementById('batch-status').value
-                        })
-                    });
-                    showToast("Cập nhật kho thành công!", "success");
-                } else {
-                    await ApiClient.fetchWithAuth('/api/admin/inventory', {
-                        method: 'POST',
-                        body: JSON.stringify({ 
-                            vaccine_id: parseInt(document.getElementById('vaccine-select').value),
-                            center_id: parseInt(document.getElementById('center-select').value),
-                            batch_number: document.getElementById('batch-number').value,
-                            manufacture_date: document.getElementById('mfg-date').value,
-                            expiry_date: document.getElementById('exp-date').value,
-                            total_stock: parseInt(document.getElementById('total-stock').value)
-                        })
-                    });
-                    showToast("Đã nhập lô hàng mới vào kho!", "success");
-                }
-                closeModal();
-                loadInventory();
-            } catch (err) {
-                showToast(err.message, "error");
-            } finally {
-                btn.disabled = false; btn.innerHTML = '<i class="fas fa-save me-2"></i>Lưu Dữ Liệu';
-            }
-        }
-
-        // 4. XÓA LÔ HÀNG
-        async function deleteBatch(id) {
-            if (!confirm("CẢNH BÁO ĐỎ: Bạn có chắc chắn muốn XÓA HOÀN TOÀN lô vắc-xin này khỏi cơ sở dữ liệu không?")) return;
-            try {
-                await ApiClient.fetchWithAuth(`/api/admin/inventory/${id}`, { method: 'DELETE' });
-                showToast("Đã xóa lô hàng vĩnh viễn!", "success");
-                loadInventory();
-            } catch (err) { showToast(err.message, "error"); }
-        }
-
-        // 5. TÌM KIẾM NHANH TẠI BÀN (FRONTEND FILTER)
-        function filterTable() {
-            const input = document.getElementById("searchInput").value.toLowerCase();
-            const rows = document.querySelectorAll("#inventoryTableBody tr");
-            rows.forEach(row => {
-                let text = row.innerText.toLowerCase();
-                row.style.display = text.includes(input) ? "" : "none";
+        function renderKPI() {
+            let totalQty = 0, lowCount = 0, expCount = 0, totalVal = 0;
+            
+            InventoryDB.forEach(i => {
+                totalQty += i.qty;
+                totalVal += (i.qty * i.price);
+                const s = calculateStatus(i);
+                if (s.stockPct < 20 && i.qty > 0) lowCount++;
+                if (s.daysLeft >= 0 && s.daysLeft <= 30) expCount++;
+                if (s.daysLeft < 0) expCount++;
             });
-        }
 
-        // 6. GIẢ LẬP IOT CẢM BIẾN NHIỆT ĐỘ CỰC NGẦU
-        function simulateTempSensor() {
-            const tempEl = document.getElementById('current-temp');
-            const circleEl = document.getElementById('tempCircle');
-            const statusEl = document.getElementById('temp-status-text');
-
-            // Giả lập nhiệt độ từ 3.0°C đến 6.5°C
-            let temp = (Math.random() * (6.5 - 3.0) + 3.0).toFixed(1);
-            tempEl.innerText = temp + "°C";
-
-            // Xóa class cũ
-            circleEl.classList.remove('danger', 'warning');
-
-            if (temp > 5.5 || temp < 3.5) {
-                circleEl.classList.add('danger');
-                statusEl.innerHTML = '<i class="fas fa-radiation"></i> CẢNH BÁO NHIỆT ĐỘ';
-                statusEl.style.color = 'var(--danger)';
-            } else if (temp > 5.0) {
-                circleEl.classList.add('warning');
-                statusEl.innerHTML = '<i class="fas fa-exclamation-triangle"></i> CHÚ Ý';
-                statusEl.style.color = 'var(--warning)';
-            } else {
-                statusEl.innerHTML = '<i class="fas fa-check-circle"></i> ĐẠT CHUẨN';
-                statusEl.style.color = 'var(--success)';
-            }
-        }
-
-        function refreshTempSensor() {
-            const refreshBtn = document.getElementById('refreshTempBtn');
-            refreshBtn.disabled = true;
-            refreshBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang thu thập tín hiệu...';
+            document.getElementById('kpi-total').innerText = totalQty.toLocaleString('vi-VN');
+            document.getElementById('kpi-low').innerText = lowCount;
+            document.getElementById('kpi-exp').innerText = expCount;
             
-            // Giả lập độ trễ mạng
+            // Format tiền tỷ
+            let valText = totalVal.toLocaleString('vi-VN');
+            if(totalVal > 1000000000) valText = (totalVal / 1000000000).toFixed(2) + " Tỷ";
+            document.getElementById('kpi-val').innerText = valText;
+        }
+
+        function renderHistory() {
+            const list = document.getElementById('tx-list');
+            list.innerHTML = TxHistory.map(t => {
+                const isOut = t.type === 'out';
+                return `
+                <div class="tx-item animate__animated animate__fadeInLeft">
+                    <div class="tx-icon ${isOut ? 'tx-out' : 'tx-in'}">
+                        <i class="fas ${isOut ? 'fa-arrow-up' : 'fa-arrow-down'}"></i>
+                    </div>
+                    <div class="tx-info">
+                        <h5>${t.name}</h5>
+                        <p>${t.time} - ${t.reason}</p>
+                    </div>
+                    <div class="tx-qty ${isOut ? 'tx-out-qty' : 'tx-in-qty'}">
+                        ${isOut ? '-' : '+'}${t.qty}
+                    </div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('inventory-tbody');
+            const search = document.getElementById('search-input').value.toLowerCase();
+            
+            const filtered = InventoryDB.filter(i => i.name.toLowerCase().includes(search) || i.batch.toLowerCase().includes(search));
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="text-center text-muted py-5"><i class="fas fa-box-open fa-3x mb-3 opacity-50"></i><br>Không tìm thấy lô vắc-xin nào</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(i => {
+                const s = calculateStatus(i);
+                
+                // Màu thanh Progress
+                let barColor = 'var(--success)';
+                if (s.stockPct < 20) barColor = 'var(--danger)';
+                else if (s.stockPct < 50) barColor = 'var(--warning)';
+                if (i.qty === 0) barColor = 'transparent';
+
+                // Format Date
+                const expStr = i.exp.split('-').reverse().join('/');
+                const dateHtml = s.daysLeft < 0 ? `<span class="text-danger fw-bold">${expStr}</span>` : expStr;
+
+                return `
+                <tr class="animate__animated animate__fadeIn">
+                    <td>
+                        <strong class="d-block text-primary">${i.name}</strong>
+                        <span style="font-size: 11px; color: var(--muted);">${i.mfg}</span>
+                    </td>
+                    <td><span class="batch-badge"><i class="fas fa-barcode me-1 text-muted"></i>${i.batch}</span></td>
+                    <td>
+                        <div class="stock-container">
+                            <div class="stock-val ${i.qty===0?'text-danger':''}">${i.qty}</div>
+                            <div class="stock-bar-bg">
+                                <div class="stock-bar-fill" style="width: ${Math.min(s.stockPct, 100)}%; background-color: ${barColor};"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td>${dateHtml}</td>
+                    <td><span class="status-badge ${s.class}">${s.text}</span></td>
+                    <td style="text-align: right;">
+                        <button class="btn-icon" onclick="editBatch(${i.id})" title="Chỉnh sửa"><i class="fas fa-edit"></i></button>
+                        <button class="btn-icon text-danger" onclick="deleteBatch(${i.id})" title="Xóa/Hủy lô"><i class="fas fa-trash-alt"></i></button>
+                    </td>
+                </tr>
+                `;
+            }).join('');
+
+            renderKPI();
+        }
+
+        // ==========================================================================
+        // 4. THAO TÁC CRUD (MOCK)
+        // ==========================================================================
+        function openModal() {
+            document.getElementById('batchForm').reset();
+            document.getElementById('f-id').value = '';
+            document.getElementById('modalTitle').innerHTML = '<i class="fas fa-box-open text-primary me-2"></i> Nhập Lô Vắc-xin Mới';
+            batchModal.show();
+        }
+
+        function editBatch(id) {
+            const item = InventoryDB.find(i => i.id === id);
+            if(!item) return;
+
+            document.getElementById('f-id').value = item.id;
+            document.getElementById('f-name').value = item.name;
+            document.getElementById('f-mfg').value = item.mfg;
+            document.getElementById('f-batch').value = item.batch;
+            document.getElementById('f-qty').value = item.qty;
+            document.getElementById('f-max').value = item.max;
+            document.getElementById('f-exp').value = item.exp;
+            document.getElementById('f-price').value = item.price;
+
+            document.getElementById('modalTitle').innerHTML = '<i class="fas fa-edit text-primary me-2"></i> Cập Nhật Lô Thuốc';
+            batchModal.show();
+        }
+
+        function saveBatch(e) {
+            e.preventDefault();
+            const id = document.getElementById('f-id').value;
+            const data = {
+                name: document.getElementById('f-name').value.trim(),
+                mfg: document.getElementById('f-mfg').value.trim(),
+                batch: document.getElementById('f-batch').value.trim().toUpperCase(),
+                qty: parseInt(document.getElementById('f-qty').value),
+                max: parseInt(document.getElementById('f-max').value),
+                exp: document.getElementById('f-exp').value,
+                price: parseInt(document.getElementById('f-price').value)
+            };
+
+            if(id) {
+                const idx = InventoryDB.findIndex(i => i.id == id);
+                InventoryDB[idx] = { ...InventoryDB[idx], ...data };
+                showToast(`Đã cập nhật lô ${data.batch}`);
+            } else {
+                InventoryDB.unshift({ id: Date.now(), ...data });
+                showToast(`Đã nhập kho lô mới: ${data.batch}`);
+                // Ghi log
+                TxHistory.unshift({ type: 'in', name: data.name, qty: data.qty, time: new Date().toLocaleTimeString('vi-VN', {hour12:false}), reason: 'Nhập thủ công' });
+                if(TxHistory.length > 5) TxHistory.pop();
+                renderHistory();
+            }
+
+            batchModal.hide();
+            renderTable();
+        }
+
+        function deleteBatch(id) {
+            const item = InventoryDB.find(i => i.id === id);
+            if(!confirm(`CẢNH BÁO Y TẾ: Bạn có chắc chắn muốn hủy lô ${item.batch} (${item.name}) không? Hành động này sẽ được lưu log hệ thống.`)) return;
+
+            InventoryDB = InventoryDB.filter(i => i.id !== id);
+            showToast(`Đã hủy lô ${item.batch} khỏi hệ thống`, 'warning');
+            
+            TxHistory.unshift({ type: 'out', name: item.name, qty: item.qty, time: new Date().toLocaleTimeString('vi-VN', {hour12:false}), reason: 'Hủy lô' });
+            renderHistory();
+            renderTable();
+        }
+
+        function simulateAudit() {
+            showToast("Hệ thống đang quét đồng bộ dữ liệu RFID...", "info");
             setTimeout(() => {
-                simulateTempSensor();
-                refreshBtn.disabled = false;
-                refreshBtn.innerHTML = '<i class="fas fa-satellite-dish"></i> Đồng bộ cảm biến IoT';
-                showToast("Dữ liệu cảm biến đã được cập nhật mới nhất", "success");
-            }, 1200);
+                showToast("Kiểm kê hoàn tất! Dữ liệu vật lý khớp 100% với hệ thống máy chủ.", "success");
+            }, 1500);
         }
 
-        // 7. TOAST NOTIFICATION
-        function showToast(msg, type="info") {
-            const container = document.querySelector('.toast-container');
-            const bg = type === 'success' ? 'bg-success' : (type === 'error' ? 'bg-danger' : 'bg-primary');
-            const div = document.createElement('div');
-            div.className = `toast align-items-center text-white ${bg} border-0 show mb-2`;
-            div.innerHTML = `<div class="d-flex"><div class="toast-body fw-bold">${msg}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="this.parentElement.parentElement.remove()"></button></div>`;
-            container.appendChild(div);
-            setTimeout(() => div.remove(), 3000);
-        }
-
-        // Khởi chạy khi load trang
-        document.addEventListener("DOMContentLoaded", () => {
-            loadInventory();
-            simulateTempSensor(); // Gọi mồi 1 lần cho có số liệu
-            // Cứ 30 giây tự động chớp lấy nhiệt độ mới (Mô phỏng IoT Realtime)
-            setInterval(simulateTempSensor, 30000); 
+        // ==========================================================================
+        // INIT
+        // ==========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            batchModal = new bootstrap.Modal(document.getElementById('batchModal'));
+            renderTable();
+            renderHistory();
+            startTempMonitor();
         });
+
     </script>
 </body>
 </html>

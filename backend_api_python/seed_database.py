@@ -1,133 +1,229 @@
-"""
-SVMS Database Seeder - Tạo dữ liệu mẫu cho hệ thống
-"""
+"""Seed dữ liệu cơ bản cho SVMS backend"""
 
-import logging
-from datetime import datetime, date
-from sqlalchemy.exc import IntegrityError
-from database.db_config import SessionLocal, Base, engine
-from database.models import *
-from modules.auth_service import AuthService
+from passlib.context import CryptContext
+from sqlalchemy.orm import Session
+from datetime import datetime, timedelta
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("DB_Seeder")
+from database.db_config import engine, SessionLocal, init_db, test_db_connection
+from database.models import (
+    User,
+    UserRole,
+    Patient,
+    InventoryItem,
+    InventoryBatch,
+    Appointment,
+    StaffShift,
+    Queue,
+    VaccinationHistory,
+)
 
-def seed_database():
-    logger.info("Đang kiểm tra và tạo các bảng CSDL...")
-    # Quét toàn bộ models.py và tạo bảng nếu chưa có
-    Base.metadata.create_all(bind=engine)
-    
-    db = SessionLocal()
-    
-    try:
-        # 1. Tạo Trung tâm (Kiểm tra trước khi tạo)
-        center_name = "SVMS Hồ Chí Minh"
-        center = db.query(VaccinationCenter).filter_by(name=center_name).first()
-        if not center:
-            center = VaccinationCenter(
-                name=center_name, 
-                address="123 Lê Duẩn, Q.1, TP.HCM", 
-                phone="19008881", 
-                capacity_per_day=500
-            )
-            db.add(center)
-            db.commit()
-            db.refresh(center)
-            logger.info("Đã tạo Trung tâm mẫu.")
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-        # 2. Tạo Tài khoản Người dùng an toàn
-        users_data = [
-            {"phone": "0901234567", "password": "password123", "name": "Quản Trị Viên", "role": UserRole.ADMIN, "center_id": center.id},
-            {"phone": "0987654321", "password": "password123", "name": "BS. Nguyễn Văn A", "role": UserRole.DOCTOR, "center_id": center.id},
-            {"phone": "0911223344", "password": "password123", "name": "Điều Dưỡng Lê B", "role": UserRole.NURSE, "center_id": center.id},
-            {"phone": "0999888777", "password": "password123", "name": "Bệnh Nhân Trần C", "role": UserRole.CUSTOMER, "center_id": None}
-        ]
 
-        for u_data in users_data:
-            # Kiểm tra xem SĐT này đã có trong DB chưa
-            existing_user = db.query(User).filter_by(phone_number=u_data["phone"]).first()
-            if not existing_user:
-                new_user = User(
-                    phone_number=u_data["phone"],
-                    password_hash=AuthService.get_password_hash(u_data["password"]),
-                    full_name=u_data["name"],
-                    role=u_data["role"],
-                    center_id=u_data["center_id"],
-                    avatar_url=f"https://ui-avatars.com/api/?name={u_data['name'].replace(' ', '+')}&background=random&color=fff"
-                )
-                db.add(new_user)
-                try:
-                    db.commit() # Commit từng user để tránh chết chùm
-                    logger.info(f"Đã tạo tài khoản: {u_data['phone']}")
-                except IntegrityError:
-                    db.rollback()
+def seed_users(db: Session):
+    users = [
+        ("Admin", "0901234567", "admin123", UserRole.ADMIN),
+        ("Bác sĩ", "0901234568", "doctor123", UserRole.DOCTOR),
+        ("Điều dưỡng", "0901234569", "nurse123", UserRole.NURSE),
+        ("Khách hàng", "0123456789", "user123", UserRole.CUSTOMER),
+    ]
 
-        # 3. Tạo Danh mục Vắc xin
-        cat_name = "Vắc xin cơ bản 0-12 tháng"
-        cat = db.query(VaccineCategory).filter_by(name=cat_name).first()
-        if not cat:
-            cat = VaccineCategory(name=cat_name, description="Thiết yếu cho trẻ", min_age_months=0, max_age_months=12, priority_level=5)
-            db.add(cat)
-            db.commit()
-            db.refresh(cat)
-
-        # 4. Tạo Vắc xin và Nhập Kho
-        if cat:
-            catalog1 = db.query(VaccineCatalog).filter_by(name="Hexaxim (6 trong 1)").first()
-            if not catalog1:
-                catalog1 = VaccineCatalog(name="Hexaxim (6 trong 1)", category_id=cat.id, price=1050000.0, doses_required=3)
-                db.add(catalog1)
-                db.commit()
-                db.refresh(catalog1)
-
-                batch1 = VaccineBatch(
-                    vaccine_id=catalog1.id, center_id=center.id, batch_number="HEXA-2024-001",
-                    manufacture_date=date(2023, 1, 1), expiry_date=date(2026, 12, 31),
-                    total_stock=1000, available_stock=1000, min_stock_level=50, status="active"
-                )
-                db.add(batch1)
-                db.commit()
-
-        # 5. Tạo Ca làm việc (Shifts)
-        shifts = [
-            {"center_id": center.id, "name": "Ca sáng", "start_time": "07:00", "end_time": "12:00", "max_staff": 8},
-            {"center_id": center.id, "name": "Ca chiều", "start_time": "13:00", "end_time": "18:00", "max_staff": 6}
-        ]
-        for shift_data in shifts:
-            existing_shift = db.query(Shift).filter_by(center_id=shift_data["center_id"], name=shift_data["name"]).first()
-            if not existing_shift:
-                db.add(Shift(**shift_data))
+    for full_name, phone, password, role in users:
+        existing = db.query(User).filter(User.phone_number == phone).first()
+        if existing:
+            continue
+        hashed = pwd_context.hash(password)
+        db_user = User(
+            full_name=full_name,
+            phone_number=phone,
+            password_hash=hashed,
+            role=role,
+            is_active=True,
+        )
+        db.add(db_user)
         db.commit()
 
-        # 6. Tạo Phân ca mẫu cho hôm nay
-        doctor = db.query(User).filter(User.role == UserRole.DOCTOR).first()
-        nurse = db.query(User).filter(User.role == UserRole.NURSE).first()
-        morning_shift = db.query(Shift).filter(Shift.name == "Ca sáng").first()
-        afternoon_shift = db.query(Shift).filter(Shift.name == "Ca chiều").first()
-        
-        if doctor and nurse and morning_shift and afternoon_shift:
-            # Phân ca cho bác sĩ sáng
-            schedule1 = StaffSchedule(
-                user_id=doctor.id, shift_id=morning_shift.id, date=date.today(),
-                check_in_status="OK", kpi_score=5
-            )
-            # Phân ca cho điều dưỡng chiều
-            schedule2 = StaffSchedule(
-                user_id=nurse.id, shift_id=afternoon_shift.id, date=date.today(),
-                check_in_status="OK", kpi_score=8
-            )
-            db.add(schedule1)
-            db.add(schedule2)
+    patients = [
+        {"full_name": "Nguyen Van A", "phone_number": "0901234567"},
+        {"full_name": "Nguyen Van B", "phone_number": "0901234568"},
+    ]
+
+    for p in patients:
+        existing = (
+            db.query(Patient).filter(Patient.phone_number == p["phone_number"]).first()
+        )
+        if existing:
+            continue
+        patient = Patient(
+            full_name=p["full_name"],
+            phone_number=p["phone_number"],
+        )
+        db.add(patient)
+    db.commit()
+
+
+def seed_inventory(db: Session):
+    inventory_items = [
+        {
+            "name": "Vaccine Hexaxim",
+            "category": "Vaccine",
+            "unit": "Vial",
+            "description": "Vaccine 6 trong 1",
+            "min_stock": 50,
+            "max_stock": 500,
+        },
+        {
+            "name": "Bông gòn",
+            "category": "Medical Supply",
+            "unit": "Box",
+            "description": "Bông gòn sát khuẩn",
+            "min_stock": 20,
+            "max_stock": 200,
+        },
+        {
+            "name": "Kim tiêm 1ml",
+            "category": "Medical Supply",
+            "unit": "Box",
+            "description": "Kim tiêm sử dụng 1 lần",
+            "min_stock": 100,
+            "max_stock": 1000,
+        },
+    ]
+
+    for item_data in inventory_items:
+        existing = db.query(InventoryItem).filter(InventoryItem.name == item_data["name"]).first()
+        if existing:
+            item = existing
+        else:
+            item = InventoryItem(**item_data)
+            db.add(item)
             db.commit()
-            logger.info("Đã tạo phân ca mẫu cho hôm nay.")
+            db.refresh(item)
 
-        logger.info("✅ Quét dữ liệu mồi thành công! Bỏ qua các dữ liệu đã tồn tại. Sẵn sàng khởi chạy.")
+        # Tạo batch mẫu nếu chưa có
+        batch_exists = (
+            db.query(InventoryBatch)
+            .filter(InventoryBatch.item_id == item.id)
+            .first()
+        )
+        if not batch_exists:
+            batch = InventoryBatch(
+                item_id=item.id,
+                batch_number=f"{item.name[:3].upper()}-{datetime.utcnow().strftime('%y%m%d')}",
+                manufacturer="Nhà máy dược",
+                expiry_date=(datetime.utcnow() + timedelta(days=365)).date(),
+                initial_quantity=100,
+                current_quantity=100,
+                unit_cost=10.0,
+                supplier="Nhà cung cấp A",
+            )
+            db.add(batch)
+            db.commit()
 
-    except Exception as e:
-        logger.error(f"❌ Lỗi khi Seed DB: {e}")
-        db.rollback()
-    finally:
-        db.close()
+
+def seed_appointments_and_queue(db: Session):
+    patients = db.query(Patient).all()
+    if not patients:
+        return
+
+    appointments = [
+        {
+            "code": "APT-001",
+            "patient_id": patients[0].id,
+            "vaccine_name": "Vaccine Hexaxim",
+            "status": "CONFIRMED",
+            "scheduled_at": datetime.utcnow() + timedelta(days=1),
+        },
+        {
+            "code": "APT-002",
+            "patient_id": patients[1].id,
+            "vaccine_name": "Vaccine MMR",
+            "status": "CONFIRMED",
+            "scheduled_at": datetime.utcnow() + timedelta(days=2),
+        },
+    ]
+
+    for appt_data in appointments:
+        existing = db.query(Appointment).filter(Appointment.code == appt_data["code"]).first()
+        if existing:
+            appointment = existing
+        else:
+            appointment = Appointment(**appt_data)
+            db.add(appointment)
+            db.commit()
+            db.refresh(appointment)
+
+        queue_exists = (
+            db.query(Queue).filter(Queue.appointment_id == appointment.id).first()
+        )
+        if not queue_exists:
+            q = Queue(
+                queue_number=f"A{appointment.id:03d}",
+                appointment_id=appointment.id,
+                priority=0,
+                status="waiting",
+                station="Station 1",
+            )
+            db.add(q)
+            db.commit()
+
+
+def seed_shifts(db: Session):
+    staff_users = db.query(User).filter(User.role.in_([UserRole.DOCTOR, UserRole.NURSE, UserRole.RECEPTIONIST])).all()
+    if not staff_users:
+        return
+
+    for idx, staff in enumerate(staff_users, start=1):
+        shift_date = (datetime.utcnow() + timedelta(days=idx)).date()
+        shift_exists = (
+            db.query(StaffShift)
+            .filter(StaffShift.staff_id == staff.id, StaffShift.shift_date == shift_date)
+            .first()
+        )
+        if not shift_exists:
+            shift = StaffShift(
+                staff_id=staff.id,
+                shift_date=shift_date,
+                shift_type="morning",
+                role=staff.role.value.lower() if hasattr(staff.role, 'value') else str(staff.role),
+                start_time=datetime.combine(shift_date, datetime.strptime("08:00", "%H:%M").time()),
+                end_time=datetime.combine(shift_date, datetime.strptime("12:00", "%H:%M").time()),
+                status="scheduled",
+                notes="Ca sáng mẫu",
+            )
+            db.add(shift)
+            db.commit()
+
+
+def seed_vaccination_history(db: Session):
+    patients = db.query(Patient).all()
+    for patient in patients:
+        history_exists = db.query(VaccinationHistory).filter(VaccinationHistory.patient_id == patient.id).first()
+        if not history_exists:
+            vh = VaccinationHistory(
+                patient_id=patient.id,
+                vaccine_name="Vaccine Hexaxim",
+                dose_number=1,
+                injected_at=datetime.utcnow() - timedelta(days=30),
+                notes="Tiêm mũi 1 hiện có"
+            )
+            db.add(vh)
+    db.commit()
+
+
+def main():
+    test_db_connection()
+    init_db()
+
+    with SessionLocal() as db:
+        seed_users(db)
+        seed_inventory(db)
+        seed_appointments_and_queue(db)
+        seed_shifts(db)
+        seed_vaccination_history(db)
+
+    print("✅ Seed database completed")
+
 
 if __name__ == "__main__":
-    seed_database()
+    main()

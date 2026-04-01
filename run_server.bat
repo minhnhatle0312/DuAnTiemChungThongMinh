@@ -36,7 +36,7 @@ if errorlevel 1 (
 echo.
 echo ========================================
 echo   🚀 Khởi động SVMS Server...
-echo   📍 URL: http://localhost:8001
+echo   📍 URL: http://localhost:8002
 echo   🔑 Tài khoản demo:
 echo      Admin: 0901234567 / admin123
 echo      Doctor: 0901234568 / doctor123
@@ -48,6 +48,6 @@ echo Nhấn Ctrl+C để dừng server
 echo.
 
 cd backend_api_python
-python main.py
+python -m uvicorn main:app --host 0.0.0.0 --port 8002 --reload
 
 pause

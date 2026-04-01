@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVMS Pro - Smart Chatbot Widget</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
+
+    <style>
+        /* ==========================================================================
+           1. MASTER CSS VARIABLES (BRANDING THEME)
+           ========================================================================== */
+        :root {
+            /* Colors */
+            --cb-primary: #4f46e5;
+            --cb-primary-hover: #4338ca;
+            --cb-primary-light: #e0e7ff;
+            --cb-secondary: #0ea5e9;
+            --cb-accent: #8b5cf6;
+            
+            --cb-bg-main: #f8fafc;
+            --cb-bg-chat: #f4f4f9;
+            --cb-bg-bubble-ai: #ffffff;
+            --cb-bg-bubble-user: linear-gradient(135deg, #4f46e5, #3b82f6);
+            
+            --cb-text-main: #0f172a;
+            --cb-text-muted: #64748b;
+            --cb-text-light: #ffffff;
+            
+            --cb-border: #e2e8f0;
+            --cb-border-focus: #818cf8;
+
+            /* Dimensions */
+            --cb-widget-width: 380px;
+            --cb-widget-height: 600px;
+            --cb-widget-max-height: calc(100vh - 100px);
+            --cb-radius-lg: 24px;
+            --cb-radius-md: 16px;
+            --cb-radius-sm: 8px;
+
+            /* Shadows */
+            --cb-shadow-btn: 0 8px 20px rgba(79, 70, 229, 0.4);
+            --cb-shadow-window: 0 15px 35px rgba(0, 0, 0, 0.15), 0 5px 15px rgba(0, 0, 0, 0.05);
+            --cb-shadow-bubble: 0 2px 5px rgba(0, 0, 0, 0.05);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: transparent; /* Transparent for embedding */ }
+
+        /* ==========================================================================
+           2. LAUNCHER BUTTON (NÚT NỔI GÓC DƯỚI)
+           ========================================================================== */
+        .cb-launcher {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            width: 65px;
+            height: 65px;
+            background: linear-gradient(135deg, var(--cb-primary), var(--cb-secondary));
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 28px;
+            cursor: pointer;
+            box-shadow: var(--cb-shadow-btn);
+            z-index: 9999;
+            transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .cb-launcher:hover { transform: scale(1.1) rotate(-10deg); }
+
+        /* Ripple Effect */
+        .cb-launcher::before {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--cb-primary); border-radius: 50%; z-index: -1;
+            animation: cb-ripple 2s infinite ease-out;
+        }
+
+        @keyframes cb-ripple {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(1.6); opacity: 0; }
+        }
+
+        .cb-launcher-icon { transition: 0.3s; position: absolute; }
+        .cb-launcher-icon.hide { opacity: 0; transform: scale(0) rotate(90deg); }
+        .cb-launcher-icon.show { opacity: 1; transform: scale(1) rotate(0); }
+
+        .cb-badge {
+            position: absolute; top: 0; right: 0; background: #ef4444; color: white;
+            font-size: 12px; font-weight: 800; width: 22px; height: 22px;
+            border-radius: 50%; display: flex; align-items: center; justify-content: center;
+            border: 2px solid white;
+        }
+
+        /* ==========================================================================
+           3. MAIN CHAT WINDOW
+           ========================================================================== */
+        .cb-window {
+            position: fixed;
+            bottom: 110px;
+            right: 30px;
+            width: var(--cb-widget-width);
+            height: var(--cb-widget-height);
+            max-height: var(--cb-widget-max-height);
+            background: var(--cb-bg-chat);
+            border-radius: var(--cb-radius-lg);
+            box-shadow: var(--cb-shadow-window);
+            display: flex;
+            flex-direction: column;
+            z-index: 9998;
+            overflow: hidden;
+            transform-origin: bottom right;
+            transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            opacity: 0;
+            transform: scale(0.5) translateY(50px);
+            pointer-events: none;
+            border: 1px solid rgba(255,255,255,0.5);
+        }
+
+        .cb-window.open {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            pointer-events: all;
+        }
+
+        .cb-window.fullscreen {
+            bottom: 0; right: 0; width: 100vw; height: 100vh; max-height: 100vh; border-radius: 0;
+        }
+
+        /* --- HEADER --- */
+        .cb-header {
+            background: linear-gradient(135deg, var(--cb-primary), var(--cb-accent));
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            cursor: grab; /* For draggable feature */
+        }
+        .cb-header:active { cursor: grabbing; }
+
+        .cb-header-info { display: flex; align-items: center; gap: 12px; }
+        .cb-avatar {
+            width: 44px; height: 44px; background: white; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; position: relative;
+        }
+        .cb-avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; padding: 2px;}
+        .cb-status-dot {
+            position: absolute; bottom: 2px; right: 2px; width: 10px; height: 10px;
+            background: #10b981; border-radius: 50%; border: 2px solid white;
+        }
+        
+        .cb-title h3 { font-size: 16px; font-weight: 800; margin: 0; letter-spacing: 0.5px; }
+        .cb-title p { font-size: 12px; margin: 2px 0 0 0; opacity: 0.9; }
+
+        .cb-header-actions { display: flex; gap: 8px; }
+        .cb-btn-head {
+            background: rgba(255,255,255,0.2); border: none; color: white; width: 32px; height: 32px;
+            border-radius: 50%; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center;
+        }
+        .cb-btn-head:hover { background: rgba(255,255,255,0.4); transform: scale(1.1); }
+
+        /* --- CHAT BODY (MESSAGES AREA) --- */
+        .cb-body {
+            flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; scroll-behavior: smooth;
+        }
+        .cb-body::-webkit-scrollbar { width: 4px; }
+        .cb-body::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.1); border-radius: 10px; }
+
+        .cb-date-divider { text-align: center; margin: 10px 0; }
+        .cb-date-divider span { background: rgba(0,0,0,0.05); color: var(--cb-text-muted); font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 50px; }
+
+        .cb-msg-wrapper { display: flex; flex-direction: column; max-width: 85%; animation: msg-pop 0.3s ease-out forwards; }
+        @keyframes msg-pop { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .cb-msg-wrapper.ai { align-self: flex-start; align-items: flex-start; }
+        .cb-msg-wrapper.user { align-self: flex-end; align-items: flex-end; }
+
+        .cb-bubble {
+            padding: 12px 16px; font-size: 14px; line-height: 1.5; position: relative; word-wrap: break-word; box-shadow: var(--cb-shadow-bubble);
+        }
+
+        .cb-msg-wrapper.ai .cb-bubble {
+            background: var(--cb-bg-bubble-ai); color: var(--cb-text-main); border: 1px solid var(--cb-border);
+            border-radius: 16px 16px 16px 4px;
+        }
+        .cb-msg-wrapper.user .cb-bubble {
+            background: var(--cb-bg-bubble-user); color: var(--cb-text-light);
+            border-radius: 16px 16px 4px 16px;
+        }
+
+        .cb-time { font-size: 10px; color: var(--cb-text-muted); margin-top: 4px; }
+        .cb-msg-wrapper.user .cb-time { text-align: right; }
+
+        /* Typing Indicator */
+        .cb-typing { display: flex; gap: 4px; padding: 8px 4px; }
+        .cb-dot { width: 6px; height: 6px; background: var(--cb-primary); border-radius: 50%; animation: typing 1.4s infinite ease-in-out both; }
+        .cb-dot:nth-child(1) { animation-delay: -0.32s; }
+        .cb-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing { 0%, 80%, 100% { transform: scale(0); opacity: 0.4;} 40% { transform: scale(1); opacity: 1; } }
+
+        /* --- RICH MEDIA RESPONSES (Bảng, Nút, Card) --- */
+        .cb-rich-card { background: white; border: 1px solid var(--cb-border); border-radius: 12px; overflow: hidden; margin-top: 8px; width: 250px; }
+        .cb-rich-img { width: 100%; height: 120px; object-fit: cover; background: var(--cb-primary-light); }
+        .cb-rich-content { padding: 12px; }
+        .cb-rich-title { font-size: 14px; font-weight: 800; margin-bottom: 4px; }
+        .cb-rich-desc { font-size: 12px; color: var(--cb-text-muted); margin-bottom: 10px; }
+        .cb-rich-btn { display: block; width: 100%; text-align: center; background: var(--cb-primary-light); color: var(--cb-primary); padding: 8px; border-radius: 8px; text-decoration: none; font-weight: 700; font-size: 13px; transition: 0.2s; }
+        .cb-rich-btn:hover { background: var(--cb-primary); color: white; }
+
+        .cb-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12px; border-radius: 8px; overflow: hidden; }
+        .cb-table th { background: var(--cb-primary-light); color: var(--cb-primary); padding: 8px; text-align: left; }
+        .cb-table td { padding: 8px; border-bottom: 1px solid var(--cb-border); }
+
+        .cb-actions-inline { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .cb-action-btn { background: white; border: 1px solid var(--cb-primary); color: var(--cb-primary); padding: 6px 12px; border-radius: 50px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+        .cb-action-btn:hover { background: var(--cb-primary); color: white; }
+
+        /* --- SUGGESTIONS (CHIPS) --- */
+        .cb-suggestions { padding: 10px 15px; background: white; border-top: 1px solid var(--cb-border); display: flex; gap: 8px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+        .cb-suggestions::-webkit-scrollbar { display: none; }
+        .cb-chip { background: var(--cb-bg-main); border: 1px solid var(--cb-border); padding: 8px 14px; border-radius: 50px; font-size: 12px; font-weight: 600; color: var(--cb-text-main); cursor: pointer; transition: 0.2s; }
+        .cb-chip:hover { border-color: var(--cb-primary); color: var(--cb-primary); background: var(--cb-primary-light); }
+
+        /* --- FOOTER & INPUT --- */
+        .cb-footer { background: white; padding: 15px; display: flex; align-items: flex-end; gap: 10px; position: relative; }
+        .cb-input-wrap { flex: 1; background: var(--cb-bg-main); border: 1px solid var(--cb-border); border-radius: 24px; padding: 10px 15px; display: flex; align-items: center; transition: 0.3s; }
+        .cb-input-wrap.focused { border-color: var(--cb-border-focus); background: white; box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1); }
+        
+        .cb-input { border: none; background: transparent; width: 100%; font-family: inherit; font-size: 14px; color: var(--cb-text-main); resize: none; max-height: 100px; outline: none; padding: 0; line-height: 1.4; }
+        .cb-input::placeholder { color: #94a3b8; }
+
+        .cb-send-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--cb-primary); color: white; border: none; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; font-size: 16px; flex-shrink: 0; }
+        .cb-send-btn:hover { background: var(--cb-primary-hover); transform: scale(1.05); }
+        .cb-send-btn:disabled { background: var(--cb-border); color: white; cursor: not-allowed; transform: none; }
+
+        .cb-watermark { text-align: center; font-size: 10px; color: var(--cb-text-muted); padding: 5px 0 10px 0; background: white; }
+        .cb-watermark span { font-weight: 700; color: var(--cb-primary); }
+
+    </style>
+</head>
+<body>
+
+    <div class="cb-launcher" id="cbLauncher" onclick="toggleChat()">
+        <i class="fas fa-comment-dots cb-launcher-icon show" id="icon-chat"></i>
+        <i class="fas fa-times cb-launcher-icon hide" id="icon-close"></i>
+        <div class="cb-badge" id="cbBadge" style="display: none;">1</div>
+    </div>
+
+    <div class="cb-window" id="cbWindow">
+        
+        <div class="cb-header" id="cbHeader">
+            <div class="cb-header-info">
+                <div class="cb-avatar">
+                    <img src="https://api.dicebear.com/7.x/bottts/svg?seed=SVMS&backgroundColor=4f46e5" alt="AI Avatar">
+                    <div class="cb-status-dot"></div>
+                </div>
+                <div class="cb-title">
+                    <h3>SVMS Trợ lý AI</h3>
+                    <p>Luôn trực tuyến hỗ trợ 24/7</p>
+                </div>
+            </div>
+            <div class="cb-header-actions">
+                <button class="cb-btn-head" onclick="clearChat()" title="Xóa lịch sử chat"><i class="fas fa-trash-alt"></i></button>
+                <button class="cb-btn-head" onclick="toggleFullscreen()" title="Phóng to"><i class="fas fa-expand" id="icon-expand"></i></button>
+                <button class="cb-btn-head" onclick="toggleChat()" title="Thu nhỏ"><i class="fas fa-chevron-down"></i></button>
+            </div>
+        </div>
+
+        <div class="cb-body" id="cbBody">
+            <div class="cb-date-divider"><span>Hôm nay</span></div>
+            </div>
+
+        <div class="cb-suggestions" id="cbSuggestions">
+            <div class="cb-chip" onclick="sendQuickReply('Báo giá tiêm 6 trong 1')">Giá 6in1 bao nhiêu?</div>
+            <div class="cb-chip" onclick="sendQuickReply('Lịch làm việc của trung tâm')">Giờ làm việc</div>
+            <div class="cb-chip" onclick="sendQuickReply('Bé bị sốt sau tiêm phải làm sao?')">Xử lý sốt sau tiêm</div>
+            <div class="cb-chip" onclick="sendQuickReply('Tôi muốn đặt lịch tiêm')">Đặt lịch tiêm</div>
+        </div>
+
+        <div class="cb-footer">
+            <div class="cb-input-wrap" id="cbInputWrap">
+                <textarea class="cb-input" id="cbInput" rows="1" placeholder="Nhập câu hỏi của bạn..." oninput="autoResizeInput()" onkeydown="handleEnter(event)"></textarea>
+            </div>
+            <button class="cb-send-btn" id="cbSendBtn" onclick="sendMessage()" disabled>
+                <i class="fas fa-paper-plane"></i>
+            </button>
+        </div>
+        <div class="cb-watermark">Cung cấp bởi <span>SVMS AI Engine</span></div>
+    </div>
+
+    <script>
+        /**
+         * ==========================================================================
+         * SVMS PRO CHATBOT LOGIC ENGINE
+         * Tích hợp: State Management, Rich Media Generation, Mock NLP (Regex based)
+         * ==========================================================================
+         */
+
+        // --- DOM ELEMENTS ---
+        const launcher = document.getElementById('cbLauncher');
+        const iconChat = document.getElementById('icon-chat');
+        const iconClose = document.getElementById('icon-close');
+        const badge = document.getElementById('cbBadge');
+        const chatWindow = document.getElementById('cbWindow');
+        const chatBody = document.getElementById('cbBody');
+        const chatInput = document.getElementById('cbInput');
+        const inputWrap = document.getElementById('cbInputWrap');
+        const sendBtn = document.getElementById('cbSendBtn');
+        const iconExpand = document.getElementById('icon-expand');
+
+        // --- STATE ---
+        let isOpen = false;
+        let isFullscreen = false;
+        let isWaitingForResponse = false;
+
+        // Khởi tạo Chatbot
+        window.onload = () => {
+            loadChatHistory();
+            if (chatBody.children.length <= 1) {
+                // Chào mừng mặc định nếu chưa có lịch sử
+                setTimeout(() => {
+                    renderMessage("Xin chào! 👋 Tôi là trợ lý ảo của Hệ thống tiêm chủng SVMS Pro. Tôi có thể giúp gì cho bạn?", "ai");
+                    showBadge();
+                }, 1000);
+            }
+        };
+
+        // --- UI INTERACTIONS ---
+        function toggleChat() {
+            isOpen = !isOpen;
+            if (isOpen) {
+                chatWindow.classList.add('open');
+                iconChat.classList.replace('show', 'hide');
+                iconClose.classList.replace('hide', 'show');
+                hideBadge();
+                setTimeout(() => chatInput.focus(), 300);
+                scrollToBottom();
+            } else {
+                chatWindow.classList.remove('open');
+                iconChat.classList.replace('hide', 'show');
+                iconClose.classList.replace('show', 'hide');
+            }
+        }
+
+        function toggleFullscreen() {
+            isFullscreen = !isFullscreen;
+            chatWindow.classList.toggle('fullscreen');
+            iconExpand.className = isFullscreen ? 'fas fa-compress' : 'fas fa-expand';
+        }
+
+        function showBadge() { if (!isOpen) { badge.style.display = 'flex'; badge.classList.add('animate__animated', 'animate__bounceIn'); } }
+        function hideBadge() { badge.style.display = 'none'; }
+
+        // --- INPUT HANDLING ---
+        chatInput.addEventListener('focus', () => inputWrap.classList.add('focused'));
+        chatInput.addEventListener('blur', () => inputWrap.classList.remove('focused'));
+
+        function autoResizeInput() {
+            chatInput.style.height = 'auto';
+            chatInput.style.height = (chatInput.scrollHeight < 100 ? chatInput.scrollHeight : 100) + 'px';
+            sendBtn.disabled = chatInput.value.trim().length === 0;
+        }
+
+        function handleEnter(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                if (!sendBtn.disabled && !isWaitingForResponse) sendMessage();
+            }
+        }
+
+        function sendQuickReply(text) {
+            chatInput.value = text;
+            autoResizeInput();
+            sendMessage();
+        }
+
+        // --- CORE MESSAGING LOGIC ---
+        async function sendMessage() {
+            const text = chatInput.value.trim();
+            if (!text || isWaitingForResponse) return;
+
+            // 1. Render User Message
+            renderMessage(text, "user");
+            chatInput.value = '';
+            autoResizeInput();
+            isWaitingForResponse = true;
+            sendBtn.disabled = true;
+
+            // 2. Show Typing Indicator
+            const typingId = showTypingIndicator();
+
+            // 3. Simulate Network Delay (AI Thinking)
+            const delay = Math.floor(Math.random() * 1000) + 1000; // 1s - 2s
+            await new Promise(r => setTimeout(r, delay));
+
+            // 4. Remove Typing & Process Response
+            removeTypingIndicator(typingId);
+            const responseHTML = processNLP(text);
+            renderMessage(responseHTML, "ai", true);
+            
+            isWaitingForResponse = false;
+        }
+
+        function renderMessage(content, sender, isHTML = false) {
+            const timeString = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            const wrapper = document.createElement('div');
+            wrapper.className = `cb-msg-wrapper ${sender}`;
+            
+            let safeContent = content;
+            if (!isHTML && sender === 'user') {
+                // Thoát thẻ HTML cho tin nhắn người dùng để chống XSS
+                safeContent = content.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            }
+
+            wrapper.innerHTML = `
+                <div class="cb-bubble">${safeContent}</div>
+                <div class="cb-time">${timeString}</div>
+            `;
+            
+            chatBody.appendChild(wrapper);
+            scrollToBottom();
+            saveChatHistory();
+        }
+
+        function showTypingIndicator() {
+            const id = 'typing-' + Date.now();
+            const wrapper = document.createElement('div');
+            wrapper.className = `cb-msg-wrapper ai`;
+            wrapper.id = id;
+            wrapper.innerHTML = `
+                <div class="cb-bubble" style="padding: 12px 16px;">
+                    <div class="cb-typing"><div class="cb-dot"></div><div class="cb-dot"></div><div class="cb-dot"></div></div>
+                </div>
+            `;
+            chatBody.appendChild(wrapper);
+            scrollToBottom();
+            return id;
+        }
+
+        function removeTypingIndicator(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        function scrollToBottom() {
+            chatBody.scrollTo({ top: chatBody.scrollHeight, behavior: 'smooth' });
+        }
+
+        // --- LOCAL STORAGE (Persistence) ---
+        function saveChatHistory() {
+            // Giữ lại 20 tin nhắn gần nhất để không làm tràn Storage
+            const msgs = Array.from(chatBody.querySelectorAll('.cb-msg-wrapper')).slice(-20).map(el => {
+                return {
+                    sender: el.classList.contains('user') ? 'user' : 'ai',
+                    content: el.querySelector('.cb-bubble').innerHTML,
+                    time: el.querySelector('.cb-time').innerText
+                };
+            });
+            localStorage.setItem('svms_chat_history', JSON.stringify(msgs));
+        }
+
+        function loadChatHistory() {
+            const saved = localStorage.getItem('svms_chat_history');
+            if (saved) {
+                try {
+                    const msgs = JSON.parse(saved);
+                    msgs.forEach(m => {
+                        const wrapper = document.createElement('div');
+                        wrapper.className = `cb-msg-wrapper ${m.sender}`;
+                        wrapper.innerHTML = `<div class="cb-bubble">${m.content}</div><div class="cb-time">${m.time}</div>`;
+                        chatBody.appendChild(wrapper);
+                    });
+                } catch (e) { localStorage.removeItem('svms_chat_history'); }
+            }
+        }
+
+        function clearChat() {
+            if(confirm("Bạn có muốn xóa toàn bộ lịch sử trò chuyện?")) {
+                localStorage.removeItem('svms_chat_history');
+                chatBody.innerHTML = '<div class="cb-date-divider"><span>Hôm nay</span></div>';
+                renderMessage("Lịch sử trò chuyện đã được xóa. Tôi có thể giúp gì mới cho bạn?", "ai");
+            }
+        }
+
+        /**
+         * ==========================================================================
+         * MOCK NLP ENGINE (Xử lý Ngôn ngữ Tự nhiên bằng Regex)
+         * Tích hợp trả về Rich Media (Bảng, Nút, Thẻ)
+         * ==========================================================================
+         */
+        function processNLP(input) {
+            const q = input.toLowerCase();
+
+            // 1. Intent: Chào hỏi
+            if (/^(hi|hello|chào|xin chào)/.test(q)) {
+                return "Chào bạn! Tôi là trợ lý AI của SVMS. Bạn cần tìm hiểu thông tin về Vắc-xin, Giá cả hay Đặt lịch tiêm?";
+            }
+
+            // 2. Intent: Đặt lịch
+            if (q.includes('đặt lịch') || q.includes('đăng ký tiêm') || q.includes('đặt chỗ')) {
+                return `
+                    Để đặt lịch nhanh chóng và giữ vắc-xin, bạn vui lòng truy cập cổng đặt lịch online của chúng tôi nhé:<br>
+                    <div class="cb-actions-inline">
+                        <button class="cb-action-btn" onclick="window.parent.location.href='pages/dat_lich_online.html'"><i class="fas fa-calendar-check"></i> Đặt Lịch Ngay</button>
+                        <button class="cb-action-btn" onclick="sendQuickReply('Xem bảng giá')"><i class="fas fa-tag"></i> Xem Bảng Giá</button>
+                    </div>
+                `;
+            }
+
+            // 3. Intent: Hỏi giá cụ thể (6in1, Phế cầu...)
+            if (q.includes('giá') || q.includes('bao nhiêu tiền') || q.includes('chi phí')) {
+                if (q.includes('6 trong 1') || q.includes('6in1')) {
+                    return `
+                        Giá vắc-xin 6in1 hiện tại ở trung tâm SVMS:<br>
+                        <table class="cb-table">
+                            <tr><th>Loại Vắc-xin</th><th>Giá (VNĐ)</th></tr>
+                            <tr><td>Hexaxim (Pháp)</td><td>1.050.000đ</td></tr>
+                            <tr><td>Infanrix Hexa (Bỉ)</td><td>1.015.000đ</td></tr>
+                        </table>
+                        <em>Lưu ý: Giá trên đã bao gồm phí khám sàng lọc bởi Bác sĩ chuyên khoa.</em>
+                    `;
+                }
+                if (q.includes('phế cầu')) {
+                    return `Vắc-xin Phế cầu (Synflorix - Bỉ / Prevenar 13 - Bỉ) có giá dao động từ <strong>950.000đ - 1.290.000đ/mũi</strong> tùy loại. Bạn muốn đặt lịch tiêm loại này không?`;
+                }
+                // Mặc định
+                return "Trung tâm cung cấp hơn 50 loại vắc-xin khác nhau. Bạn có thể cho tôi biết tên cụ thể loại vắc-xin bạn quan tâm để tôi báo giá chính xác nhé!";
+            }
+
+            // 4. Intent: Xử lý sốt / Tác dụng phụ (Tư vấn Y khoa)
+            if (q.includes('sốt') || q.includes('tác dụng phụ') || q.includes('quấy khóc') || q.includes('sưng')) {
+                return `
+                    <strong>🏥 Hướng dẫn xử lý phản ứng sau tiêm:</strong><br><br>
+                    Sốt nhẹ (dưới 38.5°C) và sưng đau tại chỗ tiêm là phản ứng miễn dịch bình thường. Phụ huynh nên:<br>
+                    <ul>
+                        <li>Mặc quần áo thoáng mát cho bé.</li>
+                        <li>Cho bé bú nhiều hơn / uống nhiều nước.</li>
+                        <li>Lau mát vùng nách, bẹn bằng nước ấm.</li>
+                    </ul>
+                    <span style="color: #ef4444; font-weight: 700;">⚠ Cảnh báo:</span> Nếu bé sốt trên 38.5°C không hạ, co giật, tím tái hoặc bỏ bú liên tục, vui lòng đưa bé đến bệnh viện gần nhất lập tức!<br>
+                    <div class="cb-actions-inline">
+                        <button class="cb-action-btn" style="background: #ef4444; color: white; border:none;"><i class="fas fa-phone-alt"></i> Gọi Cấp Cứu 115</button>
+                    </div>
+                `;
+            }
+
+            // 5. Intent: Giờ làm việc / Địa chỉ
+            if (q.includes('giờ làm việc') || q.includes('địa chỉ') || q.includes('ở đâu')) {
+                return `
+                    <strong>📍 Hệ thống Tiêm chủng SVMS Pro</strong><br>
+                    • Trụ sở: Đại học Nông Lâm TP.HCM (Khu phố 6, P. Linh Trung, TP. Thủ Đức).<br>
+                    • Giờ làm việc: <strong>07:30 - 17:00</strong> (Làm việc xuyên trưa, từ Thứ 2 đến Chủ Nhật).<br>
+                    Chúng tôi rất hân hạnh được đón tiếp bạn!
+                `;
+            }
+
+            // 6. Intent: Gói tiêm cho trẻ sơ sinh (Trả về Dạng Card Carousel)
+            if (q.includes('gói') || q.includes('sơ sinh') || q.includes('mới sinh')) {
+                return `
+                    SVMS cung cấp các gói vắc-xin thiết kế riêng giúp phụ huynh không lo trễ lịch và giữ được thuốc khan hiếm:
+                    <div class="cb-rich-card">
+                        <div class="cb-rich-img" style="background: url('https://images.unsplash.com/photo-1519689680058-324335c77eba?auto=format&fit=crop&w=300&q=80') center/cover;"></div>
+                        <div class="cb-rich-content">
+                            <div class="cb-rich-title">Gói Trẻ Sơ Sinh (0-6 Tháng)</div>
+                            <div class="cb-rich-desc">Bao gồm Lao, Viêm gan B, 6in1, Rota, Phế cầu. Tiết kiệm đến 15%.</div>
+                            <a href="#" class="cb-rich-btn">Xem chi tiết Gói</a>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Fallback (Không bắt được intent)
+            const fallbacks = [
+                "Xin lỗi, tôi chưa hiểu rõ ý của bạn. Bạn có thể diễn đạt lại hoặc cung cấp thêm thông tin được không?",
+                "Tôi là AI tư vấn chuyên về Vắc-xin. Câu hỏi của bạn có vẻ nằm ngoài dữ liệu của tôi. Bạn cần hỏi về Đặt lịch hay Giá vắc-xin?",
+                "Để tôi hỗ trợ tốt nhất, bạn vui lòng cho biết tên vắc-xin cụ thể hoặc dịch vụ bạn đang quan tâm nhé."
+            ];
+            return fallbacks[Math.floor(Math.random() * fallbacks.length)];
+        }
+
+    </script>
+</body>
+</html>

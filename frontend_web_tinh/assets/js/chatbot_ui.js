@@ -1,126 +1,164 @@
-const ChatbotUI = {
-    elements: {},
+/* =========================================================
+   CHATBOT UI CONTROLLER – SVMS PRO (Fixed & Enhanced)
+========================================================= */
 
-    init() {
-        this.elements = {
-            chatWindow: document.getElementById('svms-chat-window'),
-            messageBox: document.getElementById('svms-chat-messages'),
-            inputField: document.getElementById('svms-chat-input'),
-            sendBtn: document.getElementById('svms-chat-send-btn'),
-            toggleBtn: document.getElementById('svms-chat-toggle-btn')
-        };
+const ChatbotUI = (() => {
+    let chatbotContainer;
+    let chatbotBody;
+    let chatbotInput;
+    let chatbotToggle;
 
-        if (!this.elements.chatWindow) return;
+    /* =========================
+       INIT
+    ========================= */
+    function init() {
+        chatbotContainer = document.querySelector(".chatbot-container");
+        chatbotBody = document.querySelector(".chatbot-body");
+        chatbotInput = document.querySelector("#chatbot-input");
+        chatbotToggle = document.querySelector(".chatbot-toggle");
 
-        this.elements.toggleBtn?.addEventListener('click', () => this.toggleChat());
-        this.elements.sendBtn?.addEventListener('click', () => this.handleSend());
-        this.elements.inputField?.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') this.handleSend();
-        });
+        if (!chatbotContainer || !chatbotBody) return;
 
-        this.appendMessage('bot', "Xin chào! Tôi là Trợ lý AI của phòng khám. Bạn cần tôi hỗ trợ gì?");
-    },
-
-    toggleChat() {
-        this.elements.chatWindow.classList.toggle('active');
-        if (this.elements.chatWindow.classList.contains('active')) {
-            this.elements.inputField.focus();
-        }
-    },
-
-    async handleSend() {
-        const text = this.elements.inputField.value.trim();
-        if (!text) return;
-
-        this.appendMessage('user', text);
-        this.elements.inputField.value = '';
-        const typingId = this.showTypingIndicator();
-
-        try {
-            const userInfo = ApiClient.getUserInfo() || { id: 1 };
-            
-            // Gọi API Chat endpoint của backend
-            const aiResponse = await ApiClient.fetchWithAuth('/api/ai/chat', {
-                method: 'POST',
-                body: JSON.stringify({ 
-                    user_id: userInfo.id || 1, 
-                    message: text,
-                    context: userInfo.role || 'CUSTOMER'
-                })
-            });
-
-            this.removeTypingIndicator(typingId);
-            this.appendMessage('bot', aiResponse.response || aiResponse.message || "Tôi không hiểu câu hỏi");
-            this.processSystemAction(aiResponse.action, aiResponse.payload, aiResponse.is_emergency);
-
-        } catch (error) {
-            this.removeTypingIndicator(typingId);
-            this.appendMessage('bot', "Hệ thống AI đang bảo trì. Vui lòng gọi Hotline 1900 8888 để được hỗ trợ.");
-        }
-    },
-
-    appendMessage(sender, text) {
-        const msgDiv = document.createElement('div');
-        msgDiv.className = `chat-message msg-${sender}`; 
-        msgDiv.innerHTML = `
-            <div class="msg-bubble">${text}</div>
-            <div class="msg-time">${new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
-        `;
-        this.elements.messageBox.appendChild(msgDiv);
-        this.scrollToBottom();
-    },
-
-    showTypingIndicator() {
-        const id = 'typing-' + Date.now();
-        const msgDiv = document.createElement('div');
-        msgDiv.id = id;
-        msgDiv.className = 'chat-message msg-bot';
-        msgDiv.innerHTML = `<div class="msg-bubble typing-dots"><span>.</span><span>.</span><span>.</span></div>`;
-        this.elements.messageBox.appendChild(msgDiv);
-        this.scrollToBottom();
-        return id;
-    },
-
-    removeTypingIndicator(id) {
-        document.getElementById(id)?.remove();
-    },
-
-    scrollToBottom() {
-        this.elements.messageBox.scrollTop = this.elements.messageBox.scrollHeight;
-    },
-
-    processSystemAction(action, payload, isEmergency) {
-        if (isEmergency || action === "TRIGGER_EMERGENCY_ALARM") {
-            document.body.classList.add('emergency-flash');
-            alert("⚠️ CẢNH BÁO Y TẾ KHẨN CẤP: Hệ thống đã ghi nhận. Đưa bệnh nhân đến cơ sở gần nhất!");
-            setTimeout(() => document.body.classList.remove('emergency-flash'), 10000);
-            return;
-        }
-
-        switch(action) {
-            case "SHOW_SCHEDULE_WIDGET":
-                const widgetHtml = `
-                    <div class="chat-widget schedule-widget">
-                        <h4>📅 Lịch tiêm sắp tới</h4>
-                        <p><strong>Vắc-xin:</strong> ${payload?.next_vaccine || 'Chưa xác định'}</p>
-                        <p><strong>Ngày dự kiến:</strong> <span style="color:var(--danger-color)">${payload?.date || ''}</span></p>
-                        <button class="btn btn-primary" onclick="window.location.href='booking.html'">Đặt lịch ngay</button>
-                    </div>
-                `;
-                const widgetDiv = document.createElement('div');
-                widgetDiv.innerHTML = widgetHtml;
-                this.elements.messageBox.appendChild(widgetDiv);
-                this.scrollToBottom();
-                break;
-            case "OPEN_MAP_DIRECTIONS":
-                this.appendMessage('bot', "👉 <a href='map.html' style='color:var(--primary-color); font-weight:bold;'>Mở Bản đồ chỉ đường</a>");
-                break;
-            case "OPEN_PRICE_LIST_MODAL":
-                const modal = document.getElementById('price-list-modal');
-                if (modal) modal.style.display = 'block';
-                break;
+        bindEvents();
+        // Chỉ hiện tin nhắn chào mừng nếu chưa có tin nhắn nào (tránh lặp khi init lại)
+        if (chatbotBody.children.length === 0) {
+            showWelcomeMessage();
         }
     }
-};
 
-document.addEventListener('DOMContentLoaded', () => ChatbotUI.init());
+    /* =========================
+       EVENTS
+    ========================= */
+    function bindEvents() {
+        chatbotToggle?.addEventListener("click", toggleChatbot);
+
+        document
+            .querySelector(".chatbot-close")
+            ?.addEventListener("click", toggleChatbot);
+
+        chatbotInput?.addEventListener("keypress", (e) => {
+            if (e.key === "Enter" && chatbotInput.value.trim()) {
+                const text = chatbotInput.value.trim();
+                chatbotInput.value = ""; // Xóa input ngay để trải nghiệm mượt hơn
+                sendMessage(text);
+            }
+        });
+    }
+
+    function toggleChatbot() {
+        chatbotContainer.classList.toggle("hidden");
+        // Nếu trang web có nút toggle riêng
+        if (chatbotToggle) {
+            chatbotToggle.style.display = chatbotContainer.classList.contains("hidden") ? "flex" : "none";
+        }
+    }
+
+    /* =========================
+       MESSAGE RENDER
+    ========================= */
+    function addMessage(text, sender = "bot", actions = []) {
+        const messageEl = document.createElement("div");
+        messageEl.className = `chat-message ${sender} animate__animated animate__fadeInUp`;
+
+        const bubble = document.createElement("div");
+        bubble.className = "chat-bubble";
+        // FIX: Sử dụng innerText và CSS white-space để hiển thị dấu xuống dòng \n
+        bubble.style.whiteSpace = "pre-wrap";
+        bubble.innerText = text;
+
+        messageEl.appendChild(bubble);
+
+        // Hiển thị các nút gợi ý (Quick Replies)
+        if (actions && actions.length > 0) {
+            const actionsEl = document.createElement("div");
+            actionsEl.className = "chat-actions";
+
+            actions.forEach(action => {
+                const btn = document.createElement("button"); // Dùng button thay vì div để tốt cho SEO/Accessibility
+                btn.className = "chat-action-btn";
+                btn.innerText = action.label;
+                btn.onclick = () => {
+                    // Xóa các nút sau khi nhấn để tránh nhấn lại tin nhắn cũ
+                    actionsEl.remove();
+                    sendMessage(action.value);
+                };
+                actionsEl.appendChild(btn);
+            });
+
+            messageEl.appendChild(actionsEl);
+        }
+
+        chatbotBody.appendChild(messageEl);
+        scrollToBottom();
+    }
+
+    /* =========================
+       TYPING INDICATOR
+    ========================= */
+    function showTyping() {
+        // Xóa typing cũ nếu còn tồn tại
+        hideTyping();
+        const typing = document.createElement("div");
+        typing.className = "chat-typing";
+        typing.id = "chat-typing";
+        typing.innerHTML = "<span></span><span></span><span></span>";
+        chatbotBody.appendChild(typing);
+        scrollToBottom();
+    }
+
+    function hideTyping() {
+        document.getElementById("chat-typing")?.remove();
+    }
+
+    /* =========================
+       SEND MESSAGE
+    ========================= */
+    async function sendMessage(text) {
+        if (!text) return;
+        
+        addMessage(text, "user");
+        showTyping();
+
+        try {
+            // FIX: Truyền object { message: text } và sử dụng ChatbotAPI từ api_client.js
+            const response = await ChatbotAPI.sendMessage({ message: text });
+            hideTyping();
+
+            if (response && response.text) {
+                addMessage(response.text, "bot", response.actions || []);
+            } else {
+                throw new Error("Mất kết nối với AI");
+            }
+        } catch (error) {
+            console.error("Chatbot Error:", error);
+            hideTyping();
+            addMessage(
+                "Xin lỗi Nguyễn Ngọc Sương, hệ thống trợ lý đang bận xử lý dữ liệu. Bạn vui lòng thử lại sau nhé! 🤖",
+                "bot"
+            );
+        }
+    }
+
+    /* =========================
+       WELCOME MESSAGE
+    ========================= */
+    function showWelcomeMessage() {
+        addMessage(
+            "Xin chào! Tôi là trợ lý SVMS Pro 🤖\nTôi có thể hỗ trợ bạn đặt lịch tiêm, kiểm tra số thứ tự và tư vấn vắc xin.",
+            "bot",
+            [
+                { label: "📅 Đặt lịch tiêm", value: "Tôi muốn đặt lịch tiêm" },
+                { label: "🔢 Xem hàng đợi", value: "Hàng đợi hiện tại thế nào?" },
+                { label: "❓ Hướng dẫn", value: "Giúp tôi" }
+            ]
+        );
+    }
+
+    function scrollToBottom() {
+        chatbotBody.scrollTop = chatbotBody.scrollHeight;
+    }
+
+    return { init, sendMessage };
+})();
+
+document.addEventListener("DOMContentLoaded", ChatbotUI.init);

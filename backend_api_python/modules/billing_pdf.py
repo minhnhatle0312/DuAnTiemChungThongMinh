@@ -1,69 +1,237 @@
+"""
+billing_pdf.py
+-----------------
+Module tạo PDF hóa đơn cho hệ thống SVMS Pro.
+
+- Dùng WeasyPrint để render HTML → PDF
+- Tự động chèn logo, QR code, bảng giá, VAT, tổng tiền
+- Hỗ trợ lưu file hoặc trả về bytes để API trả về trực tiếp
+"""
+
 import os
-import logging
 from datetime import datetime
-from sqlalchemy.orm import Session
+from typing import List, Dict
 
-# Import thư viện ReportLab
-from reportlab.lib.pagesizes import A5, portrait
-from reportlab.lib import colors
-from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, Image
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.graphics.barcode import qr
+try:
+    from weasyprint import HTML, CSS
+    import qrcode
+    from io import BytesIO
 
-# Import module Inventory
-from modules.inventory import InventoryService
-from database.models import Payment, Appointment, AppointmentStatus
+    WEASYPRINT_AVAILABLE = True
+except ImportError:
+    WEASYPRINT_AVAILABLE = False
+    print(
+        "Warning: WeasyPrint and qrcode not available. PDF generation will be disabled."
+    )
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("BillingPDFService")
 
-class BillingAndPDFService:
-    """Module Xử lý Thanh toán và Sinh file PDF Hóa đơn"""
-    
-    # SỬA LỖI ĐƯỜNG DẪN: Lấy thư mục gốc của dự án một cách tự động
-    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-    INVOICE_DIR = os.path.join(BASE_DIR, "invoices_archive")
-    
-    def __init__(self):
-        # Tạo thư mục chứa PDF nếu chưa có
-        if not os.path.exists(self.INVOICE_DIR):
-            os.makedirs(self.INVOICE_DIR)
+# ============================================================
+# 1. TẠO QR CODE (MÃ THANH TOÁN / MÃ HÓA ĐƠN)
+# ============================================================
 
-    @staticmethod
-    def process_payment(db: Session, appointment_id: str, amount: float, method: str, locked_batch_id: int) -> dict:
-        """Nghiệp vụ Thanh toán và Trừ kho thực tế"""
-        logger.info(f"Đang xử lý thanh toán {amount} VNĐ cho Lịch hẹn {appointment_id} qua {method}")
-        
-        # 1. Trừ kho chính thức (Xóa trạng thái Giữ chỗ)
-        inventory = InventoryService()
-        if db:
-            inventory.confirm_stock_deduction(db, locked_batch_id, quantity=1)
-        
-        # 2. Sinh mã giao dịch
-        txn_id = f"TXN-{datetime.now().strftime('%Y%m%d%H%M%S')}"
-        
-        return {
-            "status": "success",
-            "transaction_id": txn_id,
-            "method": method,
-            "paid_amount": amount,
-            "message": "Thanh toán thành công. Đã cập nhật tồn kho."
-        }
 
-    def generate_invoice_pdf(self, invoice_data: dict) -> str:
-        """Sinh file PDF Hóa đơn"""
-        filename = f"Invoice_{invoice_data['transaction_id']}.pdf"
-        filepath = os.path.join(self.INVOICE_DIR, filename)
-        
-        doc = SimpleDocTemplate(filepath, pagesize=portrait(A5), rightMargin=20, leftMargin=20, topMargin=20, bottomMargin=20)
-        elements = []
-        styles = getSampleStyleSheet()
-        
-        # (Bạn có thể thêm logic vẽ PDF bằng ReportLab ở đây như code cũ của bạn)
-        # Tạm thời để log để đảm bảo hệ thống không bị lỗi
-        elements.append(Paragraph(f"Hóa đơn Giao dịch: {invoice_data['transaction_id']}", styles['Title']))
-        
-        doc.build(elements)
-        logger.info(f"Đã xuất file Hóa đơn PDF thành công: {filepath}")
-        
-        return filepath
+def generate_qr_code(data: str) -> bytes:
+    """
+    Tạo QR code và trả về bytes PNG.
+    """
+    if not WEASYPRINT_AVAILABLE:
+        raise ImportError(
+            "QR code generation not available - qrcode library not installed"
+        )
+
+    qr = qrcode.QRCode(version=1, box_size=8, border=2)
+    qr.add_data(data)
+    qr.make(fit=True)
+
+    img = qr.make_image(fill_color="black", back_color="white")
+
+    buffer = BytesIO()
+    img.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+# ============================================================
+# 2. TEMPLATE HTML HÓA ĐƠN
+# ============================================================
+
+
+def build_invoice_html(
+    invoice_code: str,
+    customer_name: str,
+    customer_phone: str,
+    items: List[Dict],
+    total_amount: float,
+    vat_percent: float = 0.0,
+    paid_amount: float = 0.0,
+    clinic_name: str = "SVMS Pro Clinic",
+    clinic_address: str = "123 Nguyễn Văn Bá, Thủ Đức, TP.HCM",
+    clinic_hotline: str = "1900 1234",
+) -> str:
+    """
+    Tạo HTML hóa đơn từ dữ liệu.
+    """
+
+    vat_amount = total_amount * vat_percent / 100
+    grand_total = total_amount + vat_amount
+    change = paid_amount - grand_total
+
+    # Tạo bảng dịch vụ
+    rows = ""
+    for i, item in enumerate(items, start=1):
+        rows += f"""
+        <tr>
+            <td>{i}</td>
+            <td>{item['name']}</td>
+            <td style="text-align:right">{item['price']:,} đ</td>
+        </tr>
+        """
+
+    # HTML template
+    html = f"""
+    <html>
+    <head>
+        <meta charset="utf-8">
+        <style>
+            body {{
+                font-family: DejaVu Sans, sans-serif;
+                padding: 20px;
+                font-size: 14px;
+            }}
+            .header {{
+                text-align: center;
+                margin-bottom: 20px;
+            }}
+            .title {{
+                font-size: 22px;
+                font-weight: bold;
+                margin-bottom: 5px;
+            }}
+            table {{
+                width: 100%;
+                border-collapse: collapse;
+                margin-top: 15px;
+            }}
+            th, td {{
+                border: 1px solid #ccc;
+                padding: 8px;
+            }}
+            th {{
+                background: #f0f0f0;
+            }}
+            .right {{
+                text-align: right;
+            }}
+            .footer {{
+                margin-top: 30px;
+                text-align: center;
+                font-size: 13px;
+                opacity: 0.7;
+            }}
+        </style>
+    </head>
+
+    <body>
+        <div class="header">
+            <div class="title">HÓA ĐƠN THANH TOÁN</div>
+            <div>Mã hóa đơn: <b>{invoice_code}</b></div>
+            <div>Ngày: {datetime.now().strftime("%d/%m/%Y %H:%M")}</div>
+        </div>
+
+        <p><b>Khách hàng:</b> {customer_name}</p>
+        <p><b>Số điện thoại:</b> {customer_phone}</p>
+
+        <table>
+            <tr>
+                <th>#</th>
+                <th>Dịch vụ</th>
+                <th>Giá</th>
+            </tr>
+            {rows}
+        </table>
+
+        <p class="right"><b>Tổng tiền:</b> {total_amount:,.0f} đ</p>
+        <p class="right"><b>VAT ({vat_percent}%):</b> {vat_amount:,.0f} đ</p>
+        <p class="right"><b>Thành tiền:</b> {grand_total:,.0f} đ</p>
+        <p class="right"><b>Khách đưa:</b> {paid_amount:,.0f} đ</p>
+        <p class="right"><b>Tiền thừa:</b> {change:,.0f} đ</p>
+
+        <div class="footer">
+            {clinic_name}<br>
+            {clinic_address}<br>
+            Hotline: {clinic_hotline}
+        </div>
+    </body>
+    </html>
+    """
+
+    return html
+
+
+# ============================================================
+# 3. TẠO PDF TỪ HTML
+# ============================================================
+
+
+def generate_invoice_pdf(
+    invoice_code: str,
+    customer_name: str,
+    customer_phone: str,
+    items: List[Dict],
+    total_amount: float,
+    vat_percent: float = 0.0,
+    paid_amount: float = 0.0,
+) -> bytes:
+    """
+    Tạo PDF hóa đơn và trả về bytes.
+    """
+    if not WEASYPRINT_AVAILABLE:
+        raise ImportError(
+            "PDF generation not available - WeasyPrint library not installed"
+        )
+
+    html = build_invoice_html(
+        invoice_code=invoice_code,
+        customer_name=customer_name,
+        customer_phone=customer_phone,
+        items=items,
+        total_amount=total_amount,
+        vat_percent=vat_percent,
+        paid_amount=paid_amount,
+    )
+
+    pdf_bytes = HTML(string=html).write_pdf()
+    return pdf_bytes
+
+
+# ============================================================
+# 4. LƯU PDF RA FILE (TÙY CHỌN)
+# ============================================================
+
+
+def save_invoice_pdf(
+    filepath: str,
+    invoice_code: str,
+    customer_name: str,
+    customer_phone: str,
+    items: List[Dict],
+    total_amount: float,
+    vat_percent: float = 0.0,
+    paid_amount: float = 0.0,
+) -> str:
+    """
+    Tạo PDF và lưu ra file.
+    """
+    pdf_bytes = generate_invoice_pdf(
+        invoice_code,
+        customer_name,
+        customer_phone,
+        items,
+        total_amount,
+        vat_percent,
+        paid_amount,
+    )
+
+    with open(filepath, "wb") as f:
+        f.write(pdf_bytes)
+
+    return filepath

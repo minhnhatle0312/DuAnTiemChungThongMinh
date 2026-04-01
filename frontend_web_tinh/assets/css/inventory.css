@@ -1,0 +1,194 @@
+/* =========================================================
+   INVENTORY MANAGEMENT STYLE – SVMS PRO
+========================================================= */
+
+/* =========================
+   INVENTORY HEADER
+========================= */
+.inventory-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.inventory-title {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.inventory-actions {
+    display: flex;
+    gap: 10px;
+}
+
+/* =========================
+   INVENTORY STATS
+========================= */
+.inventory-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+    margin-bottom: 20px;
+}
+
+.inventory-stat {
+    background: var(--bg-white);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    padding: 16px;
+}
+
+.inventory-stat h3 {
+    font-size: 22px;
+    margin-bottom: 4px;
+}
+
+.inventory-stat span {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+/* =========================
+   INVENTORY TABLE
+========================= */
+.inventory-table {
+    background: var(--bg-white);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+    overflow: hidden;
+}
+
+.inventory-table table {
+    width: 100%;
+}
+
+.inventory-table th {
+    background: var(--bg-light);
+    font-size: 13px;
+}
+
+.inventory-table td {
+    font-size: 14px;
+}
+
+/* =========================
+   STOCK STATUS
+========================= */
+.stock-status {
+    font-weight: 600;
+}
+
+.stock-ok {
+    color: var(--success);
+}
+
+.stock-low {
+    color: var(--warning);
+}
+
+.stock-out {
+    color: var(--danger);
+}
+
+/* =========================
+   EXPIRY TAG
+========================= */
+.expiry-tag {
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.expiry-safe {
+    background: rgba(39, 174, 96, 0.1);
+    color: var(--success);
+}
+
+.expiry-warning {
+    background: rgba(242, 153, 74, 0.15);
+    color: var(--warning);
+}
+
+.expiry-danger {
+    background: rgba(235, 87, 87, 0.15);
+    color: var(--danger);
+}
+
+/* =========================
+   BATCH LIST
+========================= */
+.batch-list {
+    margin-top: 10px;
+}
+
+.batch-item {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: var(--bg-light);
+    margin-bottom: 6px;
+    font-size: 13px;
+}
+
+.batch-item span {
+    color: var(--text-muted);
+}
+
+/* =========================
+   INVENTORY ACTION BUTTONS
+========================= */
+.inventory-actions-btn {
+    display: flex;
+    gap: 6px;
+}
+
+.inventory-actions-btn .btn {
+    padding: 6px 10px;
+    font-size: 12px;
+}
+
+/* =========================
+   ALERT BOX
+========================= */
+.inventory-alert {
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 15px;
+    font-size: 14px;
+}
+
+.inventory-alert.warning {
+    background: rgba(242, 153, 74, 0.15);
+    color: var(--warning);
+}
+
+.inventory-alert.danger {
+    background: rgba(235, 87, 87, 0.15);
+    color: var(--danger);
+}
+
+/* =========================
+   INVENTORY EMPTY STATE
+========================= */
+.inventory-empty {
+    text-align: center;
+    padding: 40px;
+    color: var(--text-muted);
+    font-size: 14px;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+@media (max-width: 768px) {
+    .inventory-stats {
+        grid-template-columns: 1fr;
+    }
+
+    .inventory-table {
+        overflow-x: auto;
+    }
+}

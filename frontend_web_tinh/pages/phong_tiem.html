@@ -3,301 +3,1059 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Phòng Tiêm Chủng (Nurse Station) - SVMS Pro</title>
+    <title>SVMS Pro - Trạm Điều Dưỡng Tiêm Chủng Tích Hợp</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    
-    <script src="../assets/js/api_client.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
 
     <style>
-        :root[data-theme="light"] {
-            --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #3b82f6;
-            --bg-body: #f1f5f9; --bg-glass: rgba(255, 255, 255, 0.85); --bg-sidebar: #0f172a;
-            --text-main: #1e293b; --text-muted: #64748b; --border-glass: rgba(255,255,255,0.6);
-            --shadow-glass: 0 10px 40px rgba(0,0,0,0.04);
-            --danger: #ef4444; --warning: #f59e0b; --success: #10b981; --pink: #ec4899;
+        /* ==========================================================================
+           1. MASTER CSS VARIABLES & THEME SYSTEM
+           ========================================================================== */
+        :root {
+            /* Color Palette */
+            --primary: #4f46e5; --primary-hover: #4338ca; --primary-light: #e0e7ff;
+            --secondary: #0ea5e9; --secondary-light: #e0f2fe;
+            --success: #10b981; --success-light: #d1fae5;
+            --warning: #f59e0b; --warning-light: #fef3c7;
+            --danger: #ef4444; --danger-light: #fee2e2;
+            --info: #8b5cf6; --info-light: #ede9fe;
+            --dark: #0f172a; --muted: #64748b; --border: #e2e8f0;
+            
+            /* Backgrounds */
+            --bg-main: #f8fafc;
+            --bg-panel: #ffffff;
+            --bg-hover: #f1f5f9;
+
+            /* Shadows & Effects */
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            --shadow-glow: 0 0 20px rgba(79, 70, 229, 0.3);
+            
+            /* Sizing */
+            --header-height: 70px;
+            --sidebar-width: 380px;
+            --radius-sm: 8px; --radius-md: 12px; --radius-lg: 20px; --radius-xl: 30px;
         }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--dark);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            margin: 0;
+            padding: 0;
+        }
+
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+        /* ==========================================================================
+           2. HEADER & NAVIGATION
+           ========================================================================== */
+        .app-header {
+            height: var(--header-height);
+            background: var(--bg-panel);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 24px;
+            box-shadow: var(--shadow-sm);
+            z-index: 100;
+        }
+
+        .header-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 22px;
+            font-weight: 900;
+            color: var(--primary);
+            letter-spacing: -0.5px;
+        }
+
+        .header-brand i { font-size: 26px; }
         
-        body { font-family: 'Inter', sans-serif; background: var(--bg-body); color: var(--text-main); margin: 0; overflow-x: hidden; }
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-thumb { background: var(--primary-light); border-radius: 10px; }
+        .header-meta {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
 
-        /* ================= SIDEBAR ================= */
-        .sidebar { position: fixed; width: 260px; height: 100vh; background: var(--bg-sidebar); color: white; z-index: 100; display: flex; flex-direction: column; }
-        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); }
-        .sidebar-logo { font-size: 22px; font-weight: 800; color: #60a5fa; text-decoration: none; }
-        .sidebar-menu { list-style: none; padding: 15px 10px; margin: 0; flex: 1; overflow-y: auto; }
-        .sidebar-menu a { display: flex; align-items: center; gap: 15px; padding: 12px 15px; color: #cbd5e1; text-decoration: none; border-radius: 12px; font-weight: 500; margin-bottom: 5px; transition: 0.3s;}
-        .sidebar-menu a:hover, .sidebar-menu a.active { background: var(--pink); color: white; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3); }
+        .room-badge {
+            background: var(--primary-light);
+            color: var(--primary);
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1px solid rgba(79, 70, 229, 0.2);
+        }
 
-        /* ================= MAIN CONTENT ================= */
-        .main-content { margin-left: 260px; padding: 25px 35px; min-height: 100vh; }
-        .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; background: var(--bg-glass); backdrop-filter: blur(10px); padding: 15px 25px; border-radius: 16px; box-shadow: var(--shadow-glass); border: 1px solid var(--border-glass);}
+        .live-clock {
+            font-family: monospace;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--dark);
+            background: var(--bg-main);
+            padding: 6px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ==========================================================================
+           3. MAIN LAYOUT (MASTER - DETAIL)
+           ========================================================================== */
+        .app-body {
+            display: flex;
+            flex: 1;
+            height: calc(100vh - var(--header-height));
+            overflow: hidden;
+        }
+
+        /* --- SIDEBAR: QUEUE MANAGER --- */
+        .queue-sidebar {
+            width: var(--sidebar-width);
+            background: var(--bg-panel);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .queue-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-main);
+        }
+
+        .q-tab {
+            flex: 1;
+            padding: 16px 0;
+            text-align: center;
+            font-weight: 700;
+            font-size: 14px;
+            color: var(--muted);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: 0.3s;
+        }
+
+        .q-tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+            background: var(--bg-panel);
+        }
+
+        .queue-search-box {
+            padding: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .search-input-wrapper {
+            position: relative;
+        }
+
+        .search-input-wrapper i {
+            position: absolute;
+            left: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--muted);
+        }
+
+        .search-input-wrapper input {
+            width: 100%;
+            padding: 12px 16px 12px 42px;
+            border: 1px solid var(--border);
+            border-radius: 50px;
+            background: var(--bg-hover);
+            font-size: 14px;
+            transition: 0.3s;
+        }
+
+        .search-input-wrapper input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: var(--bg-panel);
+            box-shadow: 0 0 0 3px var(--primary-light);
+        }
+
+        .queue-list-container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px;
+            background: var(--bg-hover);
+        }
+
+        /* --- QUEUE ITEM CARD --- */
+        .q-card {
+            background: var(--bg-panel);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            margin-bottom: 12px;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+        }
+
+        .q-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .q-card.active {
+            background: var(--primary);
+            color: white;
+            border-color: var(--primary);
+            box-shadow: var(--shadow-glow);
+        }
+
+        .q-card.active .text-muted { color: rgba(255,255,255,0.8) !important; }
+        .q-card.active .q-name { color: white; }
+
+        .q-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 10px;
+        }
+
+        .q-stt {
+            background: var(--bg-hover);
+            color: var(--dark);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-weight: 800;
+            font-size: 13px;
+        }
+        .q-card.active .q-stt { background: rgba(0,0,0,0.2); color: white; }
+
+        .q-status-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 4px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+        .status-wait { background: var(--warning-light); color: var(--warning); }
+        .status-obs { background: var(--info-light); color: var(--info); }
+        .status-done { background: var(--success-light); color: var(--success); }
+
+        .q-name {
+            font-size: 16px;
+            font-weight: 800;
+            color: var(--dark);
+            margin-bottom: 6px;
+        }
+
+        .q-vaccine {
+            font-size: 13px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--muted);
+        }
+
+        /* --- MAIN WORKSPACE --- */
+        .workspace-panel {
+            flex: 1;
+            background: var(--bg-main);
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .workspace-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 32px;
+        }
+
+        /* --- EMPTY STATE --- */
+        .empty-state {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        .empty-state img {
+            width: 250px;
+            opacity: 0.8;
+            margin-bottom: 24px;
+        }
+
+        .empty-state h2 {
+            font-weight: 800;
+            color: var(--dark);
+            margin-bottom: 12px;
+        }
+
+        /* ==========================================================================
+           4. WORKSPACE COMPONENTS (CLINICAL UI)
+           ========================================================================== */
         
-        .glass-panel { background: var(--bg-glass); backdrop-filter: blur(20px); border-radius: 16px; padding: 25px; box-shadow: var(--shadow-glass); border: 1px solid var(--border-glass); margin-bottom: 25px; }
-        .section-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; color: var(--pink); }
+        .clinical-section {
+            background: var(--bg-panel);
+            border-radius: var(--radius-lg);
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: 24px;
+            overflow: hidden;
+        }
 
-        /* ================= HÀNG ĐỢI & CHECKLIST ================= */
-        .queue-item { background: rgba(125,125,125,0.05); border: 1px solid var(--border-glass); border-radius: 12px; padding: 15px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; display: flex; justify-content: space-between; align-items: center;}
-        .queue-item:hover, .queue-item.active { background: rgba(236, 72, 153, 0.1); border-color: var(--pink); transform: translateX(5px); }
-        .queue-item.active .fw-bold { color: var(--pink); }
+        .section-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(248, 250, 252, 0.5);
+        }
 
-        .checklist-box { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
-        .form-check-label { font-weight: 600; color: var(--text-main); font-size: 14px; cursor: pointer; }
-        .form-check-input:checked { background-color: var(--success); border-color: var(--success); }
+        .section-title {
+            font-size: 18px;
+            font-weight: 800;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: var(--dark);
+        }
 
-        .scanner-box { background: #0f172a; color: white; border-radius: 12px; padding: 20px; text-align: center; position: relative; overflow: hidden;}
-        .scanner-line { position: absolute; width: 100%; height: 2px; background: var(--danger); top: 0; left: 0; box-shadow: 0 0 10px var(--danger); animation: scan 2s infinite linear; display: none;}
-        @keyframes scan { 0% { top: 0; } 50% { top: 100%; } 100% { top: 0; } }
+        .section-title i {
+            color: var(--primary);
+            font-size: 20px;
+        }
 
-        .btn-gradient { background: linear-gradient(135deg, var(--pink), #be185d); color: white; border: none; padding: 12px 25px; border-radius: 10px; font-weight: 700; transition: 0.3s; width: 100%; font-size: 16px;}
-        .btn-gradient:hover { box-shadow: 0 10px 20px rgba(236, 72, 153, 0.3); transform: translateY(-2px); color: white;}
-        .btn-gradient:disabled { background: #cbd5e1; cursor: not-allowed; transform: none; box-shadow: none; color: white;}
+        .section-body {
+            padding: 24px;
+        }
 
-        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+        /* --- PATIENT BANNER --- */
+        .patient-banner {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+        }
+
+        .patient-avatar {
+            width: 80px;
+            height: 80px;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: 800;
+            box-shadow: var(--shadow-md);
+        }
+
+        .patient-info-grid {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .info-cell {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-cell label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .info-cell span {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--dark);
+        }
+
+        .allergy-alert {
+            background: var(--danger-light);
+            color: var(--danger);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 700;
+            animation: pulse-danger 2s infinite;
+        }
+
+        @keyframes pulse-danger {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* --- VITALS (CHỈ SỐ SINH HIỆU) --- */
+        .vitals-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .vital-input-group {
+            position: relative;
+        }
+
+        .vital-input-group i {
+            position: absolute;
+            left: 16px;
+            top: 40px;
+            color: var(--muted);
+            font-size: 18px;
+        }
+
+        .vital-input-group input {
+            width: 100%;
+            padding: 12px 16px 12px 46px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-md);
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--dark);
+            transition: 0.3s;
+        }
+
+        .vital-input-group input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px var(--primary-light);
+            outline: none;
+        }
+
+        .vital-unit {
+            position: absolute;
+            right: 16px;
+            top: 40px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+
+        /* --- VACCINE VERIFICATION --- */
+        .vaccine-card {
+            background: var(--bg-hover);
+            border: 1px dashed var(--border);
+            border-radius: var(--radius-md);
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .vaccine-icon {
+            width: 60px;
+            height: 60px;
+            background: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            color: var(--secondary);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .scan-btn {
+            background: var(--dark);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .scan-btn:hover { background: black; transform: translateY(-2px); }
+
+        /* --- REACTIONS (UI CHỌN PHẢN ỨNG) --- */
+        .reaction-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+
+        .react-option input { display: none; }
+        .react-label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding: 20px;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: 0.3s;
+            background: white;
+        }
+
+        .react-label i { font-size: 32px; }
+        .react-label span { font-weight: 700; font-size: 15px; }
+
+        .react-option input:checked + .react-label.r-safe { border-color: var(--success); background: var(--success-light); color: var(--success); }
+        .react-option input:checked + .react-label.r-warn { border-color: var(--warning); background: var(--warning-light); color: var(--warning); }
+        .react-option input:checked + .react-label.r-danger { border-color: var(--danger); background: var(--danger-light); color: var(--danger); }
+
+        /* --- OBSERVATION TIMER --- */
+        .timer-display {
+            font-family: monospace;
+            font-size: 48px;
+            font-weight: 900;
+            color: var(--primary);
+            text-align: center;
+            letter-spacing: 2px;
+            margin: 20px 0;
+            text-shadow: 0 4px 10px rgba(79, 70, 229, 0.2);
+        }
+
+        /* --- ACTION BAR --- */
+        .workspace-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 16px;
+            margin-top: 32px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        .btn-mega {
+            padding: 16px 32px;
+            border-radius: var(--radius-md);
+            font-weight: 800;
+            font-size: 16px;
+            border: none;
+            cursor: pointer;
+            transition: 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-mega-cancel { background: white; border: 2px solid var(--border); color: var(--muted); }
+        .btn-mega-cancel:hover { background: var(--bg-hover); color: var(--dark); }
+
+        .btn-mega-submit { background: linear-gradient(135deg, var(--primary), var(--primary-hover)); color: white; box-shadow: var(--shadow-glow); }
+        .btn-mega-submit:hover { transform: translateY(-3px); box-shadow: 0 15px 25px -5px rgba(79, 70, 229, 0.4); }
+
+        /* ==========================================================================
+           5. TOAST NOTIFICATION
+           ========================================================================== */
+        #toast-zone {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .sys-toast {
+            min-width: 300px;
+            background: white;
+            border-radius: var(--radius-md);
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            box-shadow: var(--shadow-lg);
+            border-left: 6px solid var(--primary);
+            animation: slideInRight 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .sys-toast.success { border-left-color: var(--success); }
+        .sys-toast.error { border-left-color: var(--danger); }
+        .sys-toast.warning { border-left-color: var(--warning); }
+
+        .toast-icon { font-size: 24px; }
+        .sys-toast.success .toast-icon { color: var(--success); }
+        .sys-toast.error .toast-icon { color: var(--danger); }
+
+        .toast-content h4 { margin: 0 0 4px 0; font-size: 15px; font-weight: 800; }
+        .toast-content p { margin: 0; font-size: 13px; color: var(--muted); }
+
+        .toast-progress {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            height: 3px;
+            background: currentColor;
+            opacity: 0.3;
+            animation: shrink 4s linear forwards;
+        }
+
+        @keyframes slideInRight { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        @keyframes shrink { from { width: 100%; } to { width: 0%; } }
+
+        /* Loader */
+        .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-radius: 50%; border-top-color: white; animation: spin 1s ease-in-out infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
     </style>
 </head>
 <body>
 
-    <aside class="sidebar">
-        <div class="sidebar-header"><a href="admin_dashboard.html" class="sidebar-logo"><i class="fas fa-shield-virus"></i> SVMS Pro</a></div>
-        <ul class="sidebar-menu">
-            <li><a href="admin_dashboard.html"><i class="fas fa-chart-pie fa-fw"></i> Quay lại Bảng điều khiển</a></li>
-            <div class="mt-4 mb-2 ms-3 text-uppercase" style="font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 1px;">Khu Vực Tiêm Chủng</div>
-            <li><a href="#" class="active"><i class="fas fa-syringe fa-fw"></i> Phòng Tiêm & Điều dưỡng</a></li>
-            <li><a href="kho_vacxin.html"><i class="fas fa-snowflake fa-fw"></i> Lấy thuốc từ Kho lạnh</a></li>
-        </ul>
-    </aside>
-
-    <main class="main-content">
-        <div class="top-header">
-            <div>
-                <h3 class="m-0 fw-bold" style="color: var(--pink);"><i class="fas fa-heartbeat"></i> Trạm Điều Dưỡng (Nurse Station)</h3>
-                <span class="text-muted" style="font-size: 13px;">Thực hiện an toàn tiêm chủng "3 Tra, 5 Đối"</span>
-            </div>
-            <div class="d-flex align-items-center gap-3">
-                <span class="badge bg-success" style="padding: 10px; font-size: 13px;"><i class="fas fa-thermometer-half"></i> Tủ bảo quản: 4.5°C (An toàn)</span>
-            </div>
+    <header class="app-header">
+        <div class="header-brand">
+            <i class="fas fa-heartbeat"></i> SVMS Clinical
         </div>
-
-        <div class="row">
-            <div class="col-md-5">
-                <div class="glass-panel" style="height: calc(100vh - 120px);">
-                    <div class="section-title"><i class="fas fa-users"></i> Bệnh Nhân Chờ Tiêm</div>
-                    <div class="search-box mb-3">
-                        <input type="text" class="form-control" placeholder="Tìm tên bệnh nhân..." style="background: rgba(125,125,125,0.05); border: 1px solid var(--border-glass);">
-                    </div>
-                    
-                    <div id="injectionQueue" style="max-height: calc(100vh - 250px); overflow-y: auto; padding-right: 5px;">
-                        <div class="text-center py-5 text-muted"><div class="spinner-border text-pink"></div><br>Đang tải hàng đợi...</div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="col-md-7">
-                <div id="emptyState" class="glass-panel text-center" style="height: calc(100vh - 120px); display: flex; flex-direction: column; justify-content: center; align-items: center;">
-                    <i class="fas fa-syringe text-muted" style="font-size: 80px; opacity: 0.2; margin-bottom: 20px;"></i>
-                    <h4 class="text-muted fw-bold">Phòng Tiêm Đang Trống</h4>
-                    <p class="text-muted">Nhấn gọi bệnh nhân từ danh sách chờ để bắt đầu quy trình tiêm.</p>
-                </div>
-
-                <div id="injectionProcess" style="display: none;">
-                    
-                    <div class="glass-panel position-relative">
-                        <h4 class="fw-bold m-0" id="patName">Tên Bệnh Nhân</h4>
-                        <p class="text-muted mb-3">Mã Lịch: <strong class="text-primary" id="aptId">APT-XXX</strong></p>
-                        
-                        <div class="p-3 rounded mb-3" style="background: rgba(236, 72, 153, 0.05); border: 1px dashed var(--pink);">
-                            <span class="text-muted" style="font-size: 12px; text-transform: uppercase; font-weight: 700;">Chỉ định từ Bác sĩ:</span>
-                            <h5 class="fw-bold text-pink mt-1 mb-0" id="vaccineName"><i class="fas fa-prescription-bottle-alt"></i> Vắc-xin Phế Cầu PCV13</h5>
-                        </div>
-                    </div>
-
-                    <div class="glass-panel">
-                        <div class="section-title"><i class="fas fa-shield-alt"></i> Bảng Kiểm An Toàn "3 Tra 5 Đối"</div>
-                        
-                        <div class="checklist-box">
-                            <div class="form-check mb-2">
-                                <input class="form-check-input safety-check" type="checkbox" id="check1" onchange="validateInjection()">
-                                <label class="form-check-label" for="check1">Đã đối chiếu Tên, Tuổi bệnh nhân đúng với Y lệnh</label>
-                            </div>
-                            <div class="form-check mb-2">
-                                <input class="form-check-input safety-check" type="checkbox" id="check2" onchange="validateInjection()">
-                                <label class="form-check-label" for="check2">Đã kiểm tra chất lượng lọ thuốc (Không vẩn đục, không hết hạn)</label>
-                            </div>
-                            <div class="form-check">
-                                <input class="form-check-input safety-check" type="checkbox" id="check3" onchange="validateInjection()">
-                                <label class="form-check-label" for="check3">Đã giải thích cho khách hàng về loại vắc-xin và phản ứng phụ</label>
-                            </div>
-                        </div>
-
-                        <div class="scanner-box mb-4">
-                            <div class="scanner-line" id="scannerLine"></div>
-                            <i class="fas fa-barcode fa-3x mb-2" style="color: rgba(255,255,255,0.5);"></i>
-                            <h6 class="fw-bold">Quét mã Lô (Batch Barcode) trên lọ vắc-xin</h6>
-                            
-                            <div class="input-group mt-3 mx-auto" style="max-width: 300px;">
-                                <input type="text" class="form-control text-center fw-bold" id="batchInput" placeholder="Bấm vào đây & Quét mã..." onkeyup="validateInjection()">
-                                <button class="btn btn-primary" onclick="mockScanBarcode()"><i class="fas fa-camera"></i></button>
-                            </div>
-                        </div>
-
-                        <button class="btn-gradient" id="btnInject" disabled onclick="confirmInjection()">
-                            <i class="fas fa-check-circle"></i> Xác Nhận Đã Tiêm & Cập Nhật Hồ Sơ
-                        </button>
-                    </div>
-                </div>
-            </div>
+        <div class="header-meta">
+            <div class="room-badge"><i class="fas fa-door-open"></i> Phòng Tiêm 01 - Khoa Nhi</div>
+            <div class="live-clock" id="sys-clock">00:00:00</div>
+            <button class="btn btn-light rounded-circle shadow-sm" style="width:40px;height:40px;" onclick="location.reload()" title="Tải lại trang">
+                <i class="fas fa-sync-alt text-primary"></i>
+            </button>
         </div>
-    </main>
+    </header>
 
-    <div class="toast-container"></div>
+    <div class="app-body">
+        
+        <aside class="queue-sidebar">
+            <div class="queue-tabs">
+                <div class="q-tab active" id="tab-waiting" onclick="switchQueueTab('waiting')">Chờ Tiêm (<span id="count-wait">0</span>)</div>
+                <div class="q-tab" id="tab-obs" onclick="switchQueueTab('observing')">Theo Dõi (<span id="count-obs">0</span>)</div>
+            </div>
+            <div class="queue-search-box">
+                <div class="search-input-wrapper">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="q-search" placeholder="Nhập tên, mã số..." onkeyup="renderQueueList()">
+                </div>
+            </div>
+            <div class="queue-list-container" id="q-list-render">
+                </div>
+        </aside>
+
+        <main class="workspace-panel" id="workspace">
+            
+            <div class="empty-state" id="empty-state">
+                <i class="fas fa-notes-medical" style="font-size: 100px; color: var(--border); margin-bottom: 20px;"></i>
+                <h2>Workspace Sẵn Sàng</h2>
+                <p>Vui lòng chọn bệnh nhân từ danh sách hàng đợi bên trái để bắt đầu quy trình tiêm chủng.</p>
+            </div>
+
+            <div class="workspace-content animate__animated animate__fadeIn" id="active-state" style="display: none;">
+                
+                <section class="clinical-section">
+                    <div class="section-header">
+                        <h3 class="section-title"><i class="fas fa-id-card-alt"></i> Hồ Sơ Chỉ Định</h3>
+                        <span class="badge bg-primary px-3 py-2 rounded-pill">Mã BA: <span id="ws-record-id">---</span></span>
+                    </div>
+                    <div class="section-body">
+                        <div class="patient-banner mb-4">
+                            <div class="patient-avatar" id="ws-avatar">A</div>
+                            <div class="patient-info-grid">
+                                <div class="info-cell"><label>Họ và Tên</label><span id="ws-name" class="fs-4 text-primary">---</span></div>
+                                <div class="info-cell"><label>Ngày Sinh</label><span id="ws-dob">---</span></div>
+                                <div class="info-cell"><label>Giới Tính</label><span id="ws-gender">---</span></div>
+                                <div class="info-cell"><label>Người giám hộ</label><span id="ws-parent">---</span></div>
+                            </div>
+                        </div>
+                        <div id="ws-allergy" class="allergy-alert" style="display: none;">
+                            <i class="fas fa-exclamation-triangle fa-lg"></i>
+                            <div>
+                                <div style="font-size: 12px; text-transform: uppercase;">Cảnh báo Y khoa:</div>
+                                <div style="font-size: 16px;" id="ws-allergy-text">---</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="clinical-section" id="step-vitals">
+                    <div class="section-header">
+                        <h3 class="section-title"><i class="fas fa-heartbeat"></i> Kiểm Tra Sinh Hiệu Trước Tiêm</h3>
+                    </div>
+                    <div class="section-body vitals-grid">
+                        <div class="vital-input-group">
+                            <label class="fw-bold mb-2 d-block">Nhiệt Độ Thân Thể</label>
+                            <i class="fas fa-thermometer-half"></i>
+                            <input type="number" id="v-temp" step="0.1" placeholder="Ví dụ: 37.0">
+                            <span class="vital-unit">°C</span>
+                        </div>
+                        <div class="vital-input-group">
+                            <label class="fw-bold mb-2 d-block">Nhịp Tim</label>
+                            <i class="fas fa-wave-square"></i>
+                            <input type="number" id="v-pulse" placeholder="Ví dụ: 85">
+                            <span class="vital-unit">bpm</span>
+                        </div>
+                        <div class="vital-input-group">
+                            <label class="fw-bold mb-2 d-block">Cân Nặng</label>
+                            <i class="fas fa-weight"></i>
+                            <input type="number" id="v-weight" step="0.1" placeholder="Ví dụ: 12.5">
+                            <span class="vital-unit">kg</span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="clinical-section" id="step-vaccine">
+                    <div class="section-header">
+                        <h3 class="section-title"><i class="fas fa-syringe"></i> Vắc-xin & Lô Thuốc (Giao tiếp Kho)</h3>
+                    </div>
+                    <div class="section-body">
+                        <div class="vaccine-card">
+                            <div class="vaccine-icon"><i class="fas fa-vial"></i></div>
+                            <div style="flex: 1;">
+                                <div style="color: var(--muted); font-size: 13px; font-weight: 700; text-transform: uppercase;">Chỉ định từ Bác sĩ</div>
+                                <div id="ws-vaccine-name" style="font-size: 22px; font-weight: 900; color: var(--primary);">---</div>
+                            </div>
+                            <div style="flex: 1;">
+                                <label class="fw-bold mb-2 d-block">Lô Vắc-xin xuất kho *</label>
+                                <select id="ws-batch" class="form-select form-select-lg fw-bold" style="border: 2px solid var(--border); border-radius: 10px;">
+                                    <option value="">-- Chọn lô để xác nhận --</option>
+                                    <option value="LOT-HEXA-992">LOT-HEXA-992 (HSD: 12/2026)</option>
+                                    <option value="LOT-PNEU-112">LOT-PNEU-112 (HSD: 05/2026)</option>
+                                    <option value="LOT-ROTA-005">LOT-ROTA-005 (HSD: 01/2027)</option>
+                                </select>
+                            </div>
+                            <button class="scan-btn" onclick="mockScanBarcode()"><i class="fas fa-barcode"></i> Quét Code</button>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="workspace-footer" id="footer-vaccine">
+                    <button class="btn-mega btn-mega-cancel" onclick="resetWorkspace()"><i class="fas fa-times"></i> Hủy Bỏ</button>
+                    <button class="btn-mega btn-mega-submit" id="btn-do-vaccine" onclick="executeVaccination()">
+                        <i class="fas fa-check-circle"></i> Đã Tiêm Xong - Bắt Đầu Theo Dõi
+                    </button>
+                </div>
+
+                <section class="clinical-section" id="step-observation" style="display: none; border-color: var(--info); box-shadow: 0 0 20px rgba(14, 165, 233, 0.2);">
+                    <div class="section-header" style="background: var(--info-light);">
+                        <h3 class="section-title" style="color: var(--info);"><i class="fas fa-stopwatch"></i> Đếm Ngược Theo Dõi 30 Phút</h3>
+                    </div>
+                    <div class="section-body">
+                        <div class="timer-display" id="obs-timer">30:00</div>
+                        
+                        <h4 class="fw-bold mb-3 mt-4">Ghi nhận phản ứng:</h4>
+                        <div class="reaction-container">
+                            <div class="react-option">
+                                <input type="radio" name="reaction" id="r-safe" value="Bình thường" checked>
+                                <label class="react-label r-safe" for="r-safe">
+                                    <i class="far fa-smile-beam"></i><span>Bình Thường</span>
+                                </label>
+                            </div>
+                            <div class="react-option">
+                                <input type="radio" name="reaction" id="r-warn" value="Sốt nhẹ/Quấy khóc">
+                                <label class="react-label r-warn" for="r-warn">
+                                    <i class="far fa-frown"></i><span>Sốt / Quấy Khóc</span>
+                                </label>
+                            </div>
+                            <div class="react-option">
+                                <input type="radio" name="reaction" id="r-danger" value="Phản vệ">
+                                <label class="react-label r-danger" for="r-danger">
+                                    <i class="fas fa-exclamation-triangle"></i><span>Sốc Phản Vệ</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="mt-4">
+                            <label class="fw-bold mb-2">Ghi chú Y lệnh sau tiêm:</label>
+                            <textarea id="obs-notes" class="form-control" rows="3" style="border: 2px solid var(--border); border-radius: 12px; resize: none;" placeholder="Dặn dò phụ huynh theo dõi nhiệt độ, chườm ấm..."></textarea>
+                        </div>
+                    </div>
+                </section>
+
+                <div class="workspace-footer" id="footer-observation" style="display: none;">
+                    <button class="btn-mega btn-mega-submit" style="background: var(--success);" id="btn-complete" onclick="completeProcess()">
+                        <i class="fas fa-clipboard-check"></i> Hoàn Tất Hồ Sơ & Trả Bệnh Nhân
+                    </button>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <div id="toast-zone"></div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-
     <script>
-        ApiClient.requireLogin();
-        let waitingQueue = [];
-        let currentApt = null;
+        // ==========================================================================
+        // DỮ LIỆU GIẢ LẬP ĐỒ SỘ (Mock Database)
+        // ==========================================================================
+        let currentTab = 'waiting'; // 'waiting' or 'observing'
+        let selectedPatientId = null;
+        let observationTimers = {}; // Lưu trữ interval đếm ngược của từng bệnh nhân
 
-        // 1. TẢI HÀNG ĐỢI NHỮNG NGƯỜI ĐÃ KHÁM XONG, CHỜ TIÊM
-        async function loadInjectionQueue() {
-            try {
-                // Tạm dùng API Reception nhưng chỉ lọc trạng thái WAITING_INJECTION hoặc CONFIRMED
-                const res = await ApiClient.fetchWithAuth('/api/reception/appointments');
-                
-                // Trong thực tế sẽ lọc status = 'WAITING_INJECTION' (Sau khi bác sĩ khám xong)
-                // Ở đây demo nên ta lấy cả CONFIRMED
-                waitingQueue = res.appointments.filter(a => a.status === 'CONFIRMED' || a.status === 'WAITING_INJECTION' || a.status === 'Đã xác nhận');
-                
-                const listEl = document.getElementById('injectionQueue');
-                if(waitingQueue.length === 0) {
-                    listEl.innerHTML = `<div class="text-center py-5 text-muted"><i class="fas fa-check-circle fa-3x mb-3 text-success"></i><br>Không có bệnh nhân nào đang chờ tiêm.</div>`;
-                    return;
-                }
+        // Khởi tạo DB nội bộ
+        const MOCK_DB = [
+            { id: 'PT-101', stt: '001', name: 'Lê Mộc Trà', dob: '15/02/2024', gender: 'Nữ', parent: 'Lê Văn A (0901.xxx)', allergy: 'Không', vaccine: '6 trong 1 Hexaxim', status: 'waiting' },
+            { id: 'PT-102', stt: '002', name: 'Trần Bảo Nam', dob: '10/05/2023', gender: 'Nam', parent: 'Trần Mẹ (0911.xxx)', allergy: 'Dị ứng đạm sữa bò', vaccine: 'Phế cầu PCV13', status: 'waiting' },
+            { id: 'PT-103', stt: '003', name: 'Hoàng Phúc', dob: '01/01/2024', gender: 'Nam', parent: 'Hoàng Cha (0922.xxx)', allergy: 'Không', vaccine: 'Rotarix', status: 'waiting' },
+            { id: 'PT-104', stt: '004', name: 'Phạm Thảo My', dob: '20/11/2022', gender: 'Nữ', parent: 'Phạm Mẹ (0933.xxx)', allergy: 'Kháng sinh Penicillin', vaccine: 'Cúm Vaxigrip', status: 'waiting' },
+            { id: 'PT-105', stt: '005', name: 'Vũ Tuấn Kiệt', dob: '12/12/2023', gender: 'Nam', parent: 'Vũ Bố (0944.xxx)', allergy: 'Không', vaccine: 'Thủy đậu Varivax', status: 'observing', obsTimeRemaining: 1800 } // 1800s = 30p
+        ];
 
-                listEl.innerHTML = waitingQueue.map(a => `
-                    <div class="queue-item" onclick="selectPatient('${a.id}', this)">
-                        <div>
-                            <div class="fw-bold" style="font-size: 15px;">${a.patient_name}</div>
-                            <div class="text-muted" style="font-size: 12px;"><i class="fas fa-prescription-bottle"></i> ${a.vaccine_name}</div>
-                        </div>
-                        <span class="badge bg-warning text-dark"><i class="fas fa-clock"></i> Đang chờ</span>
+        // ==========================================================================
+        // CÁC HÀM GIAO DIỆN (UI FUNCTIONS)
+        // ==========================================================================
+        
+        // 1. Đồng hồ thời gian thực
+        setInterval(() => {
+            document.getElementById('sys-clock').innerText = new Date().toLocaleTimeString('vi-VN', {hour12: false});
+        }, 1000);
+
+        // 2. Hệ thống Toast thông minh
+        function showToast(title, msg, type = 'success') {
+            const zone = document.getElementById('toast-zone');
+            const toast = document.createElement('div');
+            toast.className = `sys-toast ${type}`;
+            const icon = type === 'success' ? 'fa-check-circle' : (type === 'error' ? 'fa-times-circle' : 'fa-info-circle');
+            
+            toast.innerHTML = `
+                <i class="fas ${icon} toast-icon"></i>
+                <div class="toast-content">
+                    <h4>${title}</h4>
+                    <p>${msg}</p>
+                </div>
+                <div class="toast-progress" style="color: var(--${type === 'error' ? 'danger' : type})"></div>
+            `;
+            zone.appendChild(toast);
+            setTimeout(() => { toast.remove(); }, 4300);
+        }
+
+        // ==========================================================================
+        // LOGIC NGHIỆP VỤ (BUSINESS LOGIC)
+        // ==========================================================================
+
+        function switchQueueTab(tabName) {
+            currentTab = tabName;
+            document.getElementById('tab-waiting').classList.toggle('active', tabName === 'waiting');
+            document.getElementById('tab-obs').classList.toggle('active', tabName === 'observing');
+            
+            resetWorkspace(); // Xóa không gian làm việc khi chuyển tab
+            renderQueueList();
+        }
+
+        function renderQueueList() {
+            const listEl = document.getElementById('q-list-render');
+            const searchQ = document.getElementById('q-search').value.toLowerCase();
+            
+            const filtered = MOCK_DB.filter(p => p.status === currentTab && (p.name.toLowerCase().includes(searchQ) || p.stt.includes(searchQ)));
+            
+            // Cập nhật số lượng trên Tab
+            document.getElementById('count-wait').innerText = MOCK_DB.filter(p => p.status === 'waiting').length;
+            document.getElementById('count-obs').innerText = MOCK_DB.filter(p => p.status === 'observing').length;
+
+            if(filtered.length === 0) {
+                listEl.innerHTML = `<div class="text-center text-muted mt-5"><i class="fas fa-clipboard-check fa-3x mb-3 opacity-50"></i><br>Không có bệnh nhân</div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map(p => {
+                const isAllergy = p.allergy !== 'Không';
+                const statusHtml = currentTab === 'waiting' 
+                    ? `<span class="q-status-badge status-wait">Chờ Tiêm</span>` 
+                    : `<span class="q-status-badge status-obs"><i class="fas fa-spinner fa-spin me-1"></i>Đang theo dõi</span>`;
+                
+                return `
+                <div class="q-card ${selectedPatientId === p.id ? 'active' : ''}" onclick="selectPatient('${p.id}')">
+                    <div class="q-header">
+                        <span class="q-stt">#${p.stt}</span>
+                        ${statusHtml}
                     </div>
-                `).join('');
-            } catch(e) {
-                document.getElementById('injectionQueue').innerHTML = `<div class="alert alert-danger">Lỗi tải dữ liệu hàng đợi.</div>`;
+                    <div class="q-name">${p.name} <span class="text-danger ms-1" style="font-size:12px; display:${isAllergy?'inline':'none'}"><i class="fas fa-exclamation-circle"></i></span></div>
+                    <div class="q-vaccine"><i class="fas fa-syringe"></i> ${p.vaccine}</div>
+                </div>
+                `;
+            }).join('');
+        }
+
+        function selectPatient(id) {
+            selectedPatientId = id;
+            renderQueueList(); // Re-render để set class 'active'
+
+            const p = MOCK_DB.find(x => x.id === id);
+            if(!p) return;
+
+            // Chuyển UI
+            document.getElementById('empty-state').style.display = 'none';
+            const ws = document.getElementById('active-state');
+            ws.style.display = 'block';
+            
+            // Re-trigger animation
+            ws.classList.remove('animate__fadeIn');
+            void ws.offsetWidth;
+            ws.classList.add('animate__fadeIn');
+
+            // Đổ dữ liệu chung
+            document.getElementById('ws-record-id').innerText = p.id;
+            document.getElementById('ws-avatar').innerText = p.name.charAt(0);
+            document.getElementById('ws-name').innerText = p.name;
+            document.getElementById('ws-dob').innerText = p.dob;
+            document.getElementById('ws-gender').innerText = p.gender;
+            document.getElementById('ws-parent').innerText = p.parent;
+
+            const allergyBox = document.getElementById('ws-allergy');
+            if(p.allergy !== 'Không') {
+                allergyBox.style.display = 'flex';
+                document.getElementById('ws-allergy-text').innerText = p.allergy;
+            } else {
+                allergyBox.style.display = 'none';
+            }
+
+            document.getElementById('ws-vaccine-name').innerText = p.vaccine;
+
+            // Xử lý hiển thị các Block tùy theo trạng thái
+            if(p.status === 'waiting') {
+                document.getElementById('step-vitals').style.display = 'block';
+                document.getElementById('step-vaccine').style.display = 'block';
+                document.getElementById('footer-vaccine').style.display = 'flex';
+                
+                document.getElementById('step-observation').style.display = 'none';
+                document.getElementById('footer-observation').style.display = 'none';
+                
+                // Reset form
+                document.getElementById('v-temp').value = '';
+                document.getElementById('v-pulse').value = '';
+                document.getElementById('v-weight').value = '';
+                document.getElementById('ws-batch').value = '';
+            } else if(p.status === 'observing') {
+                document.getElementById('step-vitals').style.display = 'none';
+                document.getElementById('step-vaccine').style.display = 'none';
+                document.getElementById('footer-vaccine').style.display = 'none';
+                
+                document.getElementById('step-observation').style.display = 'block';
+                document.getElementById('footer-observation').style.display = 'flex';
+                
+                // Kích hoạt đồng hồ cho bệnh nhân này (Nếu chưa chạy)
+                startObservationTimer(p);
             }
         }
 
-        // 2. CHỌN BỆNH NHÂN ĐỂ TIÊM
-        function selectPatient(aptId, element) {
-            document.querySelectorAll('.queue-item').forEach(el => el.classList.remove('active'));
-            element.classList.add('active');
-
-            currentApt = waitingQueue.find(a => a.id === aptId);
-            
-            document.getElementById('emptyState').style.display = 'none';
-            document.getElementById('injectionProcess').style.display = 'block';
-
-            document.getElementById('patName').innerText = currentApt.patient_name;
-            document.getElementById('aptId').innerText = currentApt.id;
-            document.getElementById('vaccineName').innerHTML = `<i class="fas fa-prescription-bottle-alt"></i> ${currentApt.vaccine_name}`;
-            
-            // Reset Checklist & Máy quét
-            document.querySelectorAll('.safety-check').forEach(cb => cb.checked = false);
-            document.getElementById('batchInput').value = '';
-            validateInjection();
+        function resetWorkspace() {
+            selectedPatientId = null;
+            document.getElementById('empty-state').style.display = 'flex';
+            document.getElementById('active-state').style.display = 'none';
+            renderQueueList();
         }
 
-        // 3. MÔ PHỎNG MÁY QUÉT MÃ VẠCH (BARCODE SCANNER)
+        // ==========================================================================
+        // MÔ PHỎNG QUÉT BARCODE VÀ TIÊM
+        // ==========================================================================
         function mockScanBarcode() {
-            const line = document.getElementById('scannerLine');
-            line.style.display = 'block';
-            
+            showToast("Quét thành công", "Đã nhận diện mã LOT-HEXA-992 từ thiết bị", "success");
+            document.getElementById('ws-batch').value = "LOT-HEXA-992";
+        }
+
+        function executeVaccination() {
+            const batch = document.getElementById('ws-batch').value;
+            const temp = document.getElementById('v-temp').value;
+
+            if(!temp) return showToast("Lỗi", "Vui lòng nhập nhiệt độ sinh hiệu trước tiêm", "error");
+            if(!batch) return showToast("Lỗi", "Bắt buộc chọn Lô vắc-xin xuất kho", "error");
+
+            const btn = document.getElementById('btn-do-vaccine');
+            btn.innerHTML = '<span class="spinner"></span> Đang cập nhật dữ liệu...';
+
             setTimeout(() => {
-                // Tạo mã lô giả lập ngẫu nhiên
-                const mockBatch = "LOT-" + Math.floor(1000 + Math.random() * 9000);
-                document.getElementById('batchInput').value = mockBatch;
-                line.style.display = 'none';
+                const p = MOCK_DB.find(x => x.id === selectedPatientId);
+                p.status = 'observing';
+                p.obsTimeRemaining = 1800; // 30 phút
+
+                showToast("Thành công", "Đã ghi nhận mũi tiêm. Bệnh nhân chuyển sang khu vực Theo dõi.", "success");
+                btn.innerHTML = '<i class="fas fa-check-circle"></i> Đã Tiêm Xong - Bắt Đầu Theo Dõi';
                 
-                showToast(`Đã nhận diện mã lô: ${mockBatch}`, "success");
-                validateInjection();
+                switchQueueTab('observing'); // Tự động nhảy qua tab theo dõi
             }, 1000);
         }
 
-        // 4. KIỂM TRA ĐIỀU KIỆN (VALIDATION 3 TRA 5 ĐỐI)
-        function validateInjection() {
-            const checks = document.querySelectorAll('.safety-check');
-            let allChecked = true;
-            checks.forEach(cb => { if(!cb.checked) allChecked = false; });
-            
-            const batch = document.getElementById('batchInput').value.trim();
-            const btn = document.getElementById('btnInject');
+        // ==========================================================================
+        // QUẢN LÝ ĐẾM NGƯỢC (OBSERVATION TIMER)
+        // ==========================================================================
+        function startObservationTimer(patient) {
+            if(observationTimers[patient.id]) clearInterval(observationTimers[patient.id]);
 
-            if(allChecked && batch.length > 3) {
-                btn.disabled = false;
-                btn.innerHTML = '<i class="fas fa-check-circle"></i> Xác Nhận Đã Tiêm & Cập Nhật Hồ Sơ';
-            } else {
-                btn.disabled = true;
-                btn.innerHTML = '<i class="fas fa-lock"></i> Vui lòng hoàn tất Bảng kiểm và Quét mã Lô';
+            const updateTimerDisplay = () => {
+                if(selectedPatientId === patient.id) {
+                    const m = Math.floor(patient.obsTimeRemaining / 60).toString().padStart(2, '0');
+                    const s = (patient.obsTimeRemaining % 60).toString().padStart(2, '0');
+                    document.getElementById('obs-timer').innerText = `${m}:${s}`;
+                    
+                    if(patient.obsTimeRemaining <= 0) {
+                        document.getElementById('obs-timer').innerText = "00:00";
+                        document.getElementById('obs-timer').style.color = "var(--success)";
+                    } else {
+                        document.getElementById('obs-timer').style.color = "var(--primary)";
+                    }
+                }
+            };
+
+            updateTimerDisplay(); // Cập nhật liền khi mở
+
+            observationTimers[patient.id] = setInterval(() => {
+                if(patient.obsTimeRemaining > 0) {
+                    patient.obsTimeRemaining--;
+                    updateTimerDisplay();
+                } else {
+                    clearInterval(observationTimers[patient.id]);
+                }
+            }, 1000);
+        }
+
+        function completeProcess() {
+            const p = MOCK_DB.find(x => x.id === selectedPatientId);
+            if(p.obsTimeRemaining > 0) {
+                if(!confirm("Chưa hết 30 phút theo dõi. Bạn có chắc chắn muốn cho bệnh nhân về?")) return;
             }
-        }
 
-        // 5. KẾT THÚC QUY TRÌNH TIÊM & CẬP NHẬT DB
-        async function confirmInjection() {
-            const btn = document.getElementById('btnInject');
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang đồng bộ CSDL...';
-            btn.disabled = true;
+            const btn = document.getElementById('btn-complete');
+            btn.innerHTML = '<span class="spinner"></span> Đang đồng bộ hồ sơ...';
 
-            const batchCode = document.getElementById('batchInput').value;
+            setTimeout(() => {
+                // Xóa khỏi DB (Giả lập hoàn thành)
+                const idx = MOCK_DB.findIndex(x => x.id === selectedPatientId);
+                MOCK_DB.splice(idx, 1);
 
-            try {
-                // 1. Chuyển trạng thái Lịch hẹn sang COMPLETED
-                await ApiClient.fetchWithAuth(`/api/admin/appointments/${currentApt.id}/status`, {
-                    method: 'PUT',
-                    body: JSON.stringify({ status: "COMPLETED" })
-                });
-
-                // 2. Cập nhật Medical Core (Lưu mã Lô vào Hồ sơ Y tế)
-                await ApiClient.fetchWithAuth(`/api/admin/appointments/${currentApt.id}/clinical`, {
-                    method: 'POST',
-                    body: JSON.stringify({ 
-                        batch_injected_id: batchCode,
-                        injected_at: new Date().toISOString(),
-                        post_injection_reactions: "Chưa ghi nhận" // Trạng thái mặc định
-                    })
-                });
-
-                showToast("Đã ghi nhận mũi tiêm thành công! Chuyển khách ra khu vực Theo dõi.", "success");
+                showToast("Hoàn tất quy trình", "Hồ sơ y bạ điện tử đã được cập nhật thành công.", "success");
+                btn.innerHTML = '<i class="fas fa-clipboard-check"></i> Hoàn Tất Hồ Sơ & Trả Bệnh Nhân';
                 
-                // Trở về màn hình trống
-                document.getElementById('injectionProcess').style.display = 'none';
-                document.getElementById('emptyState').style.display = 'flex';
-                currentApt = null;
-                
-                // Load lại hàng đợi
-                loadInjectionQueue();
-
-            } catch (error) {
-                showToast("Lỗi đồng bộ hệ thống: " + error.message, "error");
-                btn.innerHTML = '<i class="fas fa-check-circle"></i> Xác Nhận Lại';
-                btn.disabled = false;
-            }
+                resetWorkspace();
+                document.getElementById('count-obs').innerText = MOCK_DB.filter(x => x.status === 'observing').length;
+            }, 1200);
         }
 
-        function showToast(msg, type="info") {
-            const container = document.querySelector('.toast-container');
-            const bg = type === 'success' ? 'bg-success' : 'bg-danger';
-            const div = document.createElement('div');
-            div.className = `toast align-items-center text-white ${bg} border-0 show mb-2`;
-            div.innerHTML = `<div class="d-flex"><div class="toast-body fw-bold">${msg}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="this.parentElement.parentElement.remove()"></button></div>`;
-            container.appendChild(div);
-            setTimeout(() => div.remove(), 3000);
-        }
+        // ==========================================================================
+        // INIT KHI LOAD TRANG
+        // ==========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            renderQueueList();
+        });
 
-        document.addEventListener('DOMContentLoaded', loadInjectionQueue);
     </script>
 </body>
 </html>

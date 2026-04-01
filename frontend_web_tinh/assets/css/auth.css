@@ -1,0 +1,211 @@
+/* =========================================================
+   AUTH PAGES STYLE – SVMS PRO
+========================================================= */
+
+/* =========================
+   AUTH CONTAINER
+========================= */
+.auth-wrapper {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #2f80ed, #56ccf2);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+/* =========================
+   AUTH CARD
+========================= */
+.auth-card {
+    background: var(--bg-white);
+    width: 100%;
+    max-width: 420px;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    padding: 30px;
+}
+
+/* =========================
+   LOGO / TITLE
+========================= */
+.auth-header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.auth-logo {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 5px;
+}
+
+.auth-subtitle {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+/* =========================
+   FORM
+========================= */
+.auth-form {
+    margin-top: 20px;
+}
+
+.auth-form .form-group {
+    margin-bottom: 15px;
+}
+
+.auth-form label {
+    display: block;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 6px;
+}
+
+.auth-form input {
+    height: 42px;
+}
+
+/* =========================
+   PASSWORD FIELD
+========================= */
+.password-wrapper {
+    position: relative;
+}
+
+.password-wrapper .toggle-password {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 13px;
+    color: var(--text-muted);
+    cursor: pointer;
+}
+
+/* =========================
+   AUTH ACTIONS
+========================= */
+.auth-actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+}
+
+.auth-actions a {
+    font-size: 13px;
+    color: var(--primary);
+}
+
+/* =========================
+   SUBMIT BUTTON
+========================= */
+.auth-submit {
+    width: 100%;
+    margin-top: 20px;
+    height: 44px;
+    font-size: 15px;
+}
+
+/* =========================
+   DIVIDER
+========================= */
+.auth-divider {
+    text-align: center;
+    margin: 20px 0;
+    position: relative;
+}
+
+.auth-divider span {
+    background: var(--bg-white);
+    padding: 0 10px;
+    font-size: 12px;
+    color: var(--text-muted);
+    position: relative;
+    z-index: 1;
+}
+
+.auth-divider::before {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 0;
+    right: 0;
+    height: 1px;
+    background: var(--border-color);
+}
+
+/* =========================
+   FOOTER LINKS
+========================= */
+.auth-footer {
+    text-align: center;
+    margin-top: 20px;
+    font-size: 13px;
+}
+
+.auth-footer a {
+    color: var(--primary);
+    font-weight: 500;
+}
+
+/* =========================
+   OTP INPUT
+========================= */
+.otp-group {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 15px;
+}
+
+.otp-group input {
+    width: 48px;
+    height: 48px;
+    text-align: center;
+    font-size: 18px;
+    font-weight: 600;
+}
+
+/* =========================
+   ALERT MESSAGE
+========================= */
+.auth-alert {
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    margin-bottom: 15px;
+}
+
+.auth-alert.success {
+    background: rgba(39, 174, 96, 0.1);
+    color: var(--success);
+}
+
+.auth-alert.error {
+    background: rgba(235, 87, 87, 0.1);
+    color: var(--danger);
+}
+
+/* =========================
+   LOADING STATE
+========================= */
+.auth-loading {
+    opacity: 0.6;
+    pointer-events: none;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+@media (max-width: 480px) {
+    .auth-card {
+        padding: 20px;
+    }
+
+    .auth-logo {
+        font-size: 22px;
+    }
+}

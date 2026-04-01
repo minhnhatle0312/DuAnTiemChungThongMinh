@@ -20,27 +20,21 @@ Hệ thống Quản lý Tiêm chủng Thông minh cho Việt Nam
 - 🌐 **Modern UI**: Giao diện đẹp với Bootstrap 5, animations
 - ⚡ **High Performance**: FastAPI backend, optimized queries
 
-## 🚀 Chạy Nhanh (3 bước)
+## 🚀 Chạy Nhanh (2 bước)
 
-### 1. Clone & Setup
+### 1. Khởi động Backend
 ```bash
-git clone <repository-url>
-cd SVMS_SmartVaccination
-pip install -r backend_api_python/requirements.txt
+cd backend_api_python
+python -m uvicorn main:app --host 0.0.0.0 --port 8000 --log-level info
 ```
 
-### 2. Chạy Server
-```bash
-# Windows (khuyến nghị)
-run_server.bat
+### 2. Mở Frontend
+Mở file HTML trực tiếp trong trình duyệt:
+- `frontend_web_tinh/pages/login.html`
+- `frontend_web_tinh/pages/dat_lich_online.html`
+- `frontend_web_tinh/pages/khach_hang_dashboard.html`
 
-# Linux/Mac
-python run_server.py
-```
-
-### 3. Truy cập
-- **URL**: http://localhost:8002
-- **Login**: Sử dụng tài khoản demo bên dưới
+**URL Backend**: `http://localhost:8000`
 
 ## 👤 Tài khoản Demo
 
@@ -48,6 +42,8 @@ python run_server.py
 |---------|---------------|----------|-----------|
 | 👑 **Admin** | 0901234567 | admin123 | Toàn quyền quản lý hệ thống |
 | 👨‍⚕️ **Bác sĩ** | 0901234568 | doctor123 | Xem bệnh nhân, cập nhật hồ sơ |
+| 👩‍⚕️ **Điều dưỡng** | 0901234569 | nurse123 | Quản lý hàng đợi, tiêm chủng |
+| 👤 **Khách hàng** | 0123456789 | user123 | Đặt lịch, xem hồ sơ cá nhân |
 | 👩‍⚕️ **Điều dưỡng** | 0901234569 | nurse123 | Tiêm chủng, quản lý lịch |
 | 👤 **Khách hàng** | 0123456789 | user123 | Đặt lịch, xem lịch sử |
 

@@ -1,152 +1,243 @@
-import logging
-from datetime import datetime, date
-from sqlalchemy.orm import Session
-from sqlalchemy import func
+"""
+hr_payroll.py
+-----------------
+Module tính lương cho hệ thống SVMS Pro.
 
-# Giả định import các Model từ database (Bạn sẽ cần bổ sung bảng Shift, Attendance vào models.py sau)
-from database.models import User, UserRole, Appointment, AppointmentStatus
+Bao gồm:
+- Tính lương cơ bản theo tháng
+- Tính công thực tế
+- Tính OT (150% / 200% / 300%)
+- Tính phụ cấp (ăn ca, trách nhiệm, chuyên môn…)
+- Tính thưởng / phạt
+- Tính BHXH – BHYT – BHTN
+- Tính thuế TNCN
+- Tạo phiếu lương (Payroll Slip)
+- Tạo bảng lương tổng hợp (Payroll Summary)
 
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger("HRPayroll")
+Có thể tích hợp với:
+- hr_attendance.py (chấm công)
+- hr_employee.py (hồ sơ nhân viên)
+- billing_pdf.py (xuất phiếu lương PDF)
+"""
 
-class HRPayrollService:
-    """
-    Module xử lý Chia ca, Chấm công, Tính lương và Lợi nhuận phòng khám
-    """
-    
-    # Cấu hình mức lương (Trong thực tế sẽ lưu ở Database để Admin tự đổi)
-    BASE_SALARY = 5000000  # Lương cứng 5 triệu/tháng
-    SHIFT_ALLOWANCE = 200000  # Phụ cấp 200k/ca trực
-    BONUS_PER_SCREENING = 15000  # Bác sĩ khám 1 ca được 15k
-    BONUS_PER_INJECTION = 10000  # Điều dưỡng tiêm 1 ca được 10k
+from dataclasses import dataclass, field
+from typing import List, Dict, Optional
+from datetime import datetime
 
-    @staticmethod
-    def assign_shift(db: Session, user_id: int, shift_date: date, shift_type: str) -> dict:
-        """
-        Quản lý kéo thả chia ca: Gán nhân viên vào ca Sáng/Chiều
-        shift_type: "MORNING" (7h-12h) hoặc "AFTERNOON" (13h-17h)
-        """
-        # (Giả định có bảng Shift trong DB)
-        # new_shift = Shift(user_id=user_id, date=shift_date, type=shift_type)
-        # db.add(new_shift)
-        # db.commit()
-        
-        logger.info(f"Đã phân ca {shift_type} ngày {shift_date} cho Nhân viên ID: {user_id}")
-        return {"status": "success", "message": "Chia ca thành công!"}
+# ============================================================
+# 1. CẤU HÌNH MẶC ĐỊNH
+# ============================================================
 
-    @staticmethod
-    def check_in(db: Session, user_id: int) -> dict:
-        """
-        Nhân viên tới phòng khám bấm nút Check-in trên hệ thống
-        Hệ thống tự động ghi nhận thời gian thực
-        """
-        now = datetime.now()
-        logger.info(f"Nhân viên {user_id} CHECK-IN lúc {now.strftime('%H:%M:%S')}")
-        
-        # Logic: Quét xem hôm nay nhân viên có ca trực không. 
-        # Nếu đi trễ (sau 7h15 hoặc 13h15) -> Đánh dấu đi trễ để trừ lương.
-        is_late = False
-        if (now.hour == 7 and now.minute > 15) or (now.hour == 13 and now.minute > 15):
-            is_late = True
-            logger.warning(f"Nhân viên {user_id} đi trễ!")
+DEFAULT_WORKING_DAYS = 26  # Số ngày công chuẩn
+DEFAULT_WORKING_HOURS = 8  # Số giờ làm chuẩn mỗi ngày
 
-        return {
-            "status": "success", 
-            "check_in_time": now.strftime('%Y-%m-%d %H:%M:%S'),
-            "is_late": is_late
-        }
+OT_RATE_150 = 1.5
+OT_RATE_200 = 2.0
+OT_RATE_300 = 3.0
 
-    @staticmethod
-    def calculate_salary(db: Session, user_id: int, month: int, year: int) -> dict:
-        """
-        Tuyệt chiêu tính lương TỰ ĐỘNG dựa trên hiệu suất làm việc thực tế
-        """
-        user = db.query(User).filter(User.id == user_id).first()
-        if not user:
-            return {"status": "error", "message": "Không tìm thấy nhân viên"}
+SOCIAL_INSURANCE_RATE = 0.08  # BHXH 8%
+HEALTH_INSURANCE_RATE = 0.015  # BHYT 1.5%
+UNEMPLOYMENT_INSURANCE_RATE = 0.01  # BHTN 1%
 
-        # 1. Tính số ca trực trong tháng (Giả lập: 22 ca)
-        total_shifts = 22 
-        shift_income = total_shifts * HRPayrollService.SHIFT_ALLOWANCE
+PERSONAL_DEDUCTION = 11000000  # Giảm trừ bản thân
+DEPENDENT_DEDUCTION = 4400000  # Giảm trừ người phụ thuộc
 
-        # 2. Tính tiền hoa hồng (Commission) dựa trên KPI
-        commission = 0
-        total_tasks_done = 0
 
-        # Nếu là Bác sĩ -> Đếm số ca khám sàng lọc thành công
-        if user.role == UserRole.DOCTOR:
-            # Code thực tế: Đếm trong bảng ClinicalRecord nơi doctor_id = user_id trong tháng này
-            total_tasks_done = 150 # Giả lập bác sĩ khám 150 bé
-            commission = total_tasks_done * HRPayrollService.BONUS_PER_SCREENING
-            
-        # Nếu là Điều dưỡng -> Đếm số mũi tiêm đã thực hiện
-        elif user.role == UserRole.NURSE:
-            total_tasks_done = 200 # Giả lập điều dưỡng tiêm 200 mũi
-            commission = total_tasks_done * HRPayrollService.BONUS_PER_INJECTION
+# ============================================================
+# 2. DATA CLASS CHO PHIẾU LƯƠNG
+# ============================================================
 
-        # 3. Tổng kết lương
-        total_salary = HRPayrollService.BASE_SALARY + shift_income + commission
 
-        logger.info(f"Đã tính lương tháng {month}/{year} cho {user.full_name}: {total_salary:,.0f} VNĐ")
+@dataclass
+class PayrollItem:
+    name: str
+    amount: float
 
-        return {
-            "user_id": user.id,
-            "full_name": user.full_name,
-            "role": user.role.value,
-            "month": f"{month}/{year}",
-            "breakdown": {
-                "base_salary": HRPayrollService.BASE_SALARY,
-                "shift_allowance": shift_income,
-                f"kpi_bonus ({total_tasks_done} ca)": commission
-            },
-            "total_net_salary": total_salary
-        }
 
-    @staticmethod
-    def calculate_clinic_profit(db: Session, month: int, year: int) -> dict:
-        """
-        Hàm tính Lợi nhuận (Profit) để vẽ Biểu đồ Dashboard cho Giám đốc
-        Lợi nhuận = Tổng Doanh Thu (Tiền khách trả) - Tổng Chi Phí (Tiền vốn vắc-xin + Tiền lương)
-        """
-        logger.info(f"Đang tính toán Lợi nhuận hệ thống tháng {month}/{year}...")
-        
-        # 1. Tính tổng doanh thu (Query sum tiền từ bảng Payment có trạng thái SUCCESS)
-        # total_revenue = db.query(func.sum(Payment.amount)).filter(...).scalar()
-        total_revenue = 1500000000  # Giả lập: Thu về 1.5 tỷ
-        
-        # 2. Tính chi phí nhập thuốc (Vốn)
-        vaccine_cost = 900000000  # Giả lập vốn thuốc: 900 triệu
-        
-        # 3. Tính tổng quỹ lương phải trả cho toàn bộ nhân sự
-        total_payroll = 150000000  # Giả lập quỹ lương: 150 triệu
-        
-        # 4. LỢI NHUẬN RÒNG (Net Profit)
-        net_profit = total_revenue - vaccine_cost - total_payroll
+@dataclass
+class PayrollSlip:
+    employee_id: int
+    employee_name: str
+    month: str
+    base_salary: float
+    working_days: float
+    ot_hours: Dict[str, float]
+    allowances: List[PayrollItem] = field(default_factory=list)
+    bonuses: List[PayrollItem] = field(default_factory=list)
+    deductions: List[PayrollItem] = field(default_factory=list)
+    insurance: Dict[str, float] = field(default_factory=dict)
+    taxable_income: float = 0.0
+    personal_income_tax: float = 0.0
+    net_salary: float = 0.0
 
-        return {
-            "month": f"{month}/{year}",
-            "financial_summary": {
-                "total_revenue": total_revenue,
-                "cost_of_goods_sold": vaccine_cost,
-                "total_payroll": total_payroll,
-                "net_profit": net_profit
-            },
-            "chart_data": { # Data chuẩn bị sẵn để Frontend (Chart.js) vẽ biểu đồ tròn (Pie Chart)
-                "labels": ["Chi phí Vắc-xin", "Quỹ Lương", "Lợi Nhuận Ròng"],
-                "data": [vaccine_cost, total_payroll, net_profit],
-                "colors": ["#e74c3c", "#f1c40f", "#2ecc71"] # Đỏ (Vốn), Vàng (Lương), Xanh (Lãi)
+
+# ============================================================
+# 3. CLASS TÍNH LƯƠNG
+# ============================================================
+
+
+class PayrollCalculator:
+
+    def __init__(self, base_salary: float):
+        self.base_salary = base_salary
+        self.daily_salary = base_salary / DEFAULT_WORKING_DAYS
+        self.hourly_salary = self.daily_salary / DEFAULT_WORKING_HOURS
+
+    # -------------------------------
+    # Tính lương theo ngày công
+    # -------------------------------
+    def calc_working_salary(self, working_days: float) -> float:
+        return working_days * self.daily_salary
+
+    # -------------------------------
+    # Tính OT
+    # -------------------------------
+    def calc_ot_salary(self, ot_hours: Dict[str, float]) -> float:
+        total = 0
+        total += ot_hours.get("150", 0) * self.hourly_salary * OT_RATE_150
+        total += ot_hours.get("200", 0) * self.hourly_salary * OT_RATE_200
+        total += ot_hours.get("300", 0) * self.hourly_salary * OT_RATE_300
+        return total
+
+    # -------------------------------
+    # Tính phụ cấp
+    # -------------------------------
+    def calc_allowances(self, allowances: List[PayrollItem]) -> float:
+        return sum(a.amount for a in allowances)
+
+    # -------------------------------
+    # Tính thưởng
+    # -------------------------------
+    def calc_bonuses(self, bonuses: List[PayrollItem]) -> float:
+        return sum(b.amount for b in bonuses)
+
+    # -------------------------------
+    # Tính khấu trừ
+    # -------------------------------
+    def calc_deductions(self, deductions: List[PayrollItem]) -> float:
+        return sum(d.amount for d in deductions)
+
+    # -------------------------------
+    # Tính BHXH – BHYT – BHTN
+    # -------------------------------
+    def calc_insurance(self) -> Dict[str, float]:
+        bhxh = self.base_salary * SOCIAL_INSURANCE_RATE
+        bhyt = self.base_salary * HEALTH_INSURANCE_RATE
+        bhtn = self.base_salary * UNEMPLOYMENT_INSURANCE_RATE
+        return {"BHXH": bhxh, "BHYT": bhyt, "BHTN": bhtn, "TOTAL": bhxh + bhyt + bhtn}
+
+    # -------------------------------
+    # Tính thuế TNCN
+    # -------------------------------
+    def calc_personal_income_tax(
+        self, gross_income: float, dependents: int = 0
+    ) -> float:
+
+        taxable = gross_income - PERSONAL_DEDUCTION - dependents * DEPENDENT_DEDUCTION
+
+        if taxable <= 0:
+            return 0
+
+        # Thuế theo biểu lũy tiến
+        if taxable <= 5000000:
+            tax = taxable * 0.05
+        elif taxable <= 10000000:
+            tax = 250000 + (taxable - 5000000) * 0.1
+        elif taxable <= 18000000:
+            tax = 750000 + (taxable - 10000000) * 0.15
+        else:
+            tax = 1950000 + (taxable - 18000000) * 0.2
+
+        return tax
+
+
+# ============================================================
+# 4. ENGINE TẠO PHIẾU LƯƠNG
+# ============================================================
+
+
+class PayrollEngine:
+
+    def generate_slip(
+        self,
+        employee_id: int,
+        employee_name: str,
+        month: str,
+        base_salary: float,
+        working_days: float,
+        ot_hours: Dict[str, float],
+        allowances: List[PayrollItem],
+        bonuses: List[PayrollItem],
+        deductions: List[PayrollItem],
+        dependents: int = 0,
+    ) -> PayrollSlip:
+
+        calc = PayrollCalculator(base_salary)
+
+        salary_working = calc.calc_working_salary(working_days)
+        salary_ot = calc.calc_ot_salary(ot_hours)
+        total_allowances = calc.calc_allowances(allowances)
+        total_bonuses = calc.calc_bonuses(bonuses)
+        total_deductions = calc.calc_deductions(deductions)
+        insurance = calc.calc_insurance()
+
+        gross_income = salary_working + salary_ot + total_allowances + total_bonuses
+
+        tax = calc.calc_personal_income_tax(
+            gross_income=gross_income, dependents=dependents
+        )
+
+        net_salary = gross_income - insurance["TOTAL"] - total_deductions - tax
+
+        slip = PayrollSlip(
+            employee_id=employee_id,
+            employee_name=employee_name,
+            month=month,
+            base_salary=base_salary,
+            working_days=working_days,
+            ot_hours=ot_hours,
+            allowances=allowances,
+            bonuses=bonuses,
+            deductions=deductions,
+            insurance=insurance,
+            taxable_income=gross_income,
+            personal_income_tax=tax,
+            net_salary=net_salary,
+        )
+
+        return slip
+
+
+# ============================================================
+# 5. TẠO BẢNG LƯƠNG TỔNG HỢP
+# ============================================================
+
+
+class PayrollSummary:
+
+    def __init__(self):
+        self.slips: List[PayrollSlip] = []
+
+    def add_slip(self, slip: PayrollSlip):
+        self.slips.append(slip)
+
+    def total_cost(self) -> float:
+        return sum(s.net_salary for s in self.slips)
+
+    def total_tax(self) -> float:
+        return sum(s.personal_income_tax for s in self.slips)
+
+    def total_insurance(self) -> float:
+        return sum(s.insurance["TOTAL"] for s in self.slips)
+
+    def export_summary(self) -> List[Dict]:
+        return [
+            {
+                "employee_id": s.employee_id,
+                "employee_name": s.employee_name,
+                "net_salary": s.net_salary,
+                "tax": s.personal_income_tax,
+                "insurance": s.insurance["TOTAL"],
             }
-        }
-
-# ==========================================
-# TEST NHANH MODULE 
-# ==========================================
-if __name__ == "__main__":
-    # Test tính lợi nhuận cho Dashboard Admin
-    hr_service = HRPayrollService()
-    profit_report = hr_service.calculate_clinic_profit(None, 4, 2026)
-    
-    print("\n--- BÁO CÁO TÀI CHÍNH THÁNG ---")
-    print(f"Tổng doanh thu: {profit_report['financial_summary']['total_revenue']:,.0f} đ")
-    print(f"Lợi nhuận ròng: {profit_report['financial_summary']['net_profit']:,.0f} đ")
-    print(f"Dữ liệu vẽ biểu đồ: {profit_report['chart_data']}")
+            for s in self.slips
+        ]

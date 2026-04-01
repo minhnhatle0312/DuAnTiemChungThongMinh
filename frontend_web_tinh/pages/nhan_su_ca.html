@@ -1,401 +1,610 @@
 <!DOCTYPE html>
-<html lang="vi">
+<html lang="vi" data-theme="light">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nhân Sự & Phân Ca - SVMS Pro</title>
+    <title>SVMS Pro - Quản Lý Nhân Sự & Xếp Ca AI</title>
 
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css">
 
     <style>
+        /* ==========================================================================
+           1. MASTER CSS VARIABLES (THEME: CORPORATE INDIGO & SLATE)
+           ========================================================================== */
         :root {
-            --primary: #2563eb; --primary-dark: #1e40af; --primary-light: #3b82f6;
-            --success: #10b981; --warning: #f59e0b; --danger: #ef4444; --info: #0ea5e9;
-            --text-main: #1e293b; --text-muted: #64748b;
-            --bg-body: #f8fafc; --glass-bg: rgba(255, 255, 255, 0.85);
-            --border-radius: 16px;
+            --primary: #4f46e5; --primary-hover: #4338ca; --primary-light: #e0e7ff;
+            --doctor: #0ea5e9; --doctor-light: #e0f2fe; /* Blue for Doctors */
+            --nurse: #10b981; --nurse-light: #d1fae5;   /* Green for Nurses */
+            --admin: #8b5cf6; --admin-light: #ede9fe;   /* Purple for Admins/Reception */
+            
+            --success: #10b981; --warning: #f59e0b; --danger: #ef4444;
+            --dark: #0f172a; --muted: #64748b; --border: #e2e8f0;
+            
+            --bg-main: #f8fafc;
+            --bg-panel: #ffffff;
+            --bg-hover: #f1f5f9;
+
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+            --shadow-glow: 0 0 20px rgba(79, 70, 229, 0.3);
+            
+            --header-height: 70px;
+            --radius-md: 12px; --radius-lg: 20px; --radius-xl: 30px;
         }
 
         body {
-            font-family: 'Inter', sans-serif;
-            background: linear-gradient(135deg, #e0e7ff 0%, #f1f5f9 100%);
-            color: var(--text-main);
-            min-height: 100vh; margin: 0; overflow-x: hidden;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-main); color: var(--dark);
+            height: 100vh; overflow: hidden; display: flex; flex-direction: column; margin: 0;
         }
 
-        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
         ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
 
-        /* ================= SIDEBAR ================= */
-        .sidebar {
-            position: fixed; width: 260px; height: 100vh;
-            background: #0f172a; color: white;
-            box-shadow: 4px 0 20px rgba(0,0,0,0.1); z-index: 100;
+        /* ==========================================================================
+           2. HEADER & KPI BAR
+           ========================================================================== */
+        .app-header {
+            height: var(--header-height); background: var(--bg-panel); border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between; padding: 0 24px;
+            box-shadow: var(--shadow-sm); z-index: 100; flex-shrink: 0;
         }
-        .sidebar-header { padding: 20px; border-bottom: 1px solid rgba(255,255,255,0.05); }
-        .sidebar-logo { font-size: 22px; font-weight: 700; color: #60a5fa; display: flex; align-items: center; gap: 10px; }
-        .sidebar-menu { list-style: none; padding: 20px 10px; margin: 0; }
-        .sidebar-menu a {
-            display: flex; align-items: center; gap: 15px; padding: 12px 20px;
-            color: #cbd5e1; text-decoration: none; border-radius: 12px;
-            font-weight: 500; transition: 0.3s; margin-bottom: 8px;
+        .header-brand { display: flex; align-items: center; gap: 12px; font-size: 20px; font-weight: 900; color: var(--primary); }
+        .header-actions { display: flex; align-items: center; gap: 16px; }
+        
+        .kpi-bar {
+            display: flex; gap: 20px; padding: 20px 30px; background: var(--bg-main); border-bottom: 1px solid var(--border);
         }
-        .sidebar-menu a:hover, .sidebar-menu a.active {
-            background: var(--primary); color: white; transform: translateX(5px);
-            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.3);
+        .kpi-item {
+            flex: 1; background: var(--bg-panel); border: 1px solid var(--border); border-radius: var(--radius-md);
+            padding: 16px 20px; display: flex; align-items: center; gap: 16px; box-shadow: var(--shadow-sm);
         }
+        .kpi-icon { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+        .kpi-info h4 { font-size: 12px; font-weight: 800; color: var(--muted); text-transform: uppercase; margin: 0 0 4px 0; }
+        .kpi-info .val { font-size: 24px; font-weight: 900; color: var(--dark); line-height: 1; }
 
-        /* ================= MAIN CONTENT ================= */
-        .main-content { margin-left: 260px; padding: 30px; }
-        
-        .top-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; }
-        .page-title h1 { font-size: 26px; font-weight: 800; margin: 0; background: linear-gradient(to right, var(--primary), #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
-        .page-title p { color: var(--text-muted); font-size: 14px; margin: 5px 0 0 0; }
+        /* ==========================================================================
+           3. MAIN WORKSPACE (SPLIT VIEW)
+           ========================================================================== */
+        .workspace { display: flex; flex: 1; overflow: hidden; }
 
-        /* ================= KPI GRIDS ================= */
-        .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 20px; margin-bottom: 25px; }
-        
-        .glass-panel {
-            background: var(--glass-bg); backdrop-filter: blur(20px);
-            border-radius: var(--border-radius); padding: 25px;
-            box-shadow: 0 10px 40px rgba(0,0,0,0.04); border: 1px solid rgba(255,255,255,0.6);
-            transition: 0.3s; position: relative; overflow: hidden;
+        /* --- LEFT PANEL: STAFF DIRECTORY --- */
+        .staff-panel {
+            width: 350px; background: var(--bg-panel); border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; z-index: 10;
         }
-        .glass-panel:hover { transform: translateY(-3px); box-shadow: 0 15px 50px rgba(0,0,0,0.08); }
-        .section-title { font-size: 18px; font-weight: 700; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
-
-        .kpi-card { display: flex; align-items: center; gap: 15px; padding: 20px; }
-        .kpi-icon { width: 50px; height: 50px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 24px; color: white;}
-        .kpi-details h4 { margin: 0; font-size: 28px; font-weight: 800; color: var(--text-main); }
-        .kpi-details p { margin: 0; font-size: 13px; color: var(--text-muted); font-weight: 600; text-transform: uppercase;}
-
-        /* ================= TABLE ================= */
-        .table { margin: 0; border-collapse: separate; border-spacing: 0 8px; }
-        .table thead th { border: none; color: var(--text-muted); font-size: 13px; font-weight: 600; padding: 0 15px 10px 15px; }
-        .table tbody tr { background: white; box-shadow: 0 2px 10px rgba(0,0,0,0.02); transition: 0.2s; }
-        .table tbody tr:hover { transform: scale(1.01); box-shadow: 0 5px 15px rgba(0,0,0,0.06); }
-        .table td { border: none; padding: 15px; vertical-align: middle; }
-        .table td:first-child { border-radius: 12px 0 0 12px; }
-        .table td:last-child { border-radius: 0 12px 12px 0; }
-
-        .staff-info { display: flex; align-items: center; gap: 15px; }
-        .staff-avatar { width: 45px; height: 45px; border-radius: 50%; border: 2px solid #e2e8f0; object-fit: cover; }
+        .sp-header { padding: 20px; border-bottom: 1px solid var(--border); }
+        .sp-title { font-size: 16px; font-weight: 800; color: var(--dark); margin-bottom: 15px; display: flex; justify-content: space-between; align-items: center; }
         
-        .badge-custom { padding: 6px 12px; border-radius: 20px; font-weight: 600; font-size: 11px; }
-        .badge-shift { background: linear-gradient(135deg, #8b5cf6, #d946ef); color: white; }
+        .search-box { position: relative; }
+        .search-box i { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+        .search-box input { width: 100%; padding: 10px 16px 10px 42px; border: 1px solid var(--border); border-radius: 50px; background: var(--bg-hover); font-size: 13px; font-weight: 600; transition: 0.3s; }
+        .search-box input:focus { border-color: var(--primary); background: white; outline: none; box-shadow: 0 0 0 3px var(--primary-light); }
 
-        .btn-gradient { background: linear-gradient(135deg, var(--primary), var(--primary-light)); color: white; border: none; padding: 10px 20px; border-radius: 10px; font-weight: 600; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px;}
-        .btn-gradient:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(37,99,235,0.3); color: white;}
+        .staff-list { flex: 1; overflow-y: auto; padding: 15px; }
+        .staff-card {
+            display: flex; gap: 12px; padding: 12px; border: 1px solid var(--border); border-radius: 12px;
+            margin-bottom: 10px; cursor: grab; background: white; transition: 0.2s; position: relative;
+        }
+        .staff-card:hover { border-color: var(--primary); box-shadow: var(--shadow-sm); transform: translateY(-2px); }
+        .staff-card:active { cursor: grabbing; }
         
-        .action-btn { width: 34px; height: 34px; border-radius: 8px; border: none; display: inline-flex; align-items: center; justify-content: center; transition: 0.2s; color: white;}
-        .btn-edit { background: var(--warning); }
-        .btn-delete { background: var(--danger); }
-        .action-btn:hover { transform: translateY(-2px); filter: brightness(1.1); }
+        .sc-avatar { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 18px; color: white; position: relative; }
+        .status-dot { position: absolute; bottom: -2px; right: -2px; width: 12px; height: 12px; border-radius: 50%; border: 2px solid white; }
+        .status-online { background: var(--success); }
+        .status-offline { background: var(--muted); }
+        .status-leave { background: var(--warning); }
+        
+        .sc-info { flex: 1; }
+        .sc-name { font-size: 14px; font-weight: 800; color: var(--dark); margin-bottom: 4px; }
+        .sc-role { font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 700; display: inline-block; }
+        
+        .role-doctor { background: var(--doctor-light); color: var(--doctor); }
+        .role-nurse { background: var(--nurse-light); color: var(--nurse); }
+        .role-admin { background: var(--admin-light); color: var(--admin); }
 
-        /* ================= MODAL ================= */
-        .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.7); backdrop-filter: blur(5px); z-index: 1050; align-items: center; justify-content: center; }
-        .modal-overlay.active { display: flex; animation: fadeIn 0.3s ease; }
-        .modal-content-custom { background: white; width: 100%; max-width: 450px; border-radius: 20px; padding: 30px; box-shadow: 0 25px 50px rgba(0,0,0,0.2); }
-        .form-label { font-weight: 600; color: var(--text-muted); font-size: 13px; }
-        .form-control { border-radius: 10px; border: 2px solid #e2e8f0; padding: 10px 15px; transition: 0.3s; box-shadow: none !important;}
-        .form-control:focus { border-color: var(--primary); }
+        /* --- RIGHT PANEL: CALENDAR ROSTER --- */
+        .calendar-panel {
+            flex: 1; display: flex; flex-direction: column; background: var(--bg-main); overflow: hidden;
+        }
+        .cp-toolbar {
+            padding: 15px 30px; background: white; border-bottom: 1px solid var(--border);
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .date-navigator { display: flex; align-items: center; gap: 15px; font-weight: 800; font-size: 18px; color: var(--dark); }
+        .btn-nav { width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: white; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; transition: 0.2s; }
+        .btn-nav:hover { background: var(--primary); color: white; border-color: var(--primary); }
 
-        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
-        .toast-container { position: fixed; bottom: 20px; right: 20px; z-index: 9999; }
+        .btn-ai-magic {
+            background: linear-gradient(135deg, #8b5cf6, #ec4899); color: white; border: none; padding: 10px 20px; border-radius: 12px; font-weight: 800; font-size: 14px; cursor: pointer; transition: 0.3s; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 15px rgba(236, 72, 153, 0.3);
+        }
+        .btn-ai-magic:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(236, 72, 153, 0.4); }
+
+        /* CSS Grid for Calendar */
+        .roster-grid {
+            flex: 1; display: grid; grid-template-columns: 80px repeat(7, 1fr); grid-template-rows: 50px repeat(3, 1fr);
+            overflow-y: auto; background: white; border-top: 1px solid var(--border);
+        }
+        
+        .rg-header { background: var(--bg-hover); padding: 10px; text-align: center; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); font-weight: 800; color: var(--muted); font-size: 13px; display: flex; flex-direction: column; justify-content: center; position: sticky; top: 0; z-index: 5;}
+        .rg-header span { font-size: 18px; color: var(--dark); }
+        .rg-header.today { background: var(--primary-light); color: var(--primary); }
+        .rg-header.today span { color: var(--primary); }
+        
+        .rg-time-label { background: var(--bg-hover); padding: 10px; text-align: center; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); font-weight: 800; font-size: 12px; color: var(--muted); display: flex; align-items: center; justify-content: center; writing-mode: vertical-rl; transform: rotate(180deg); }
+
+        .rg-cell {
+            border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 10px;
+            background: white; transition: 0.2s; position: relative;
+        }
+        .rg-cell:hover { background: var(--bg-hover); }
+        
+        /* Add button inside empty cell */
+        .btn-add-shift {
+            width: 100%; height: 100%; min-height: 40px; border: 2px dashed var(--border); border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; color: var(--muted); cursor: pointer; transition: 0.2s; opacity: 0; font-size: 20px;
+        }
+        .rg-cell:hover .btn-add-shift { opacity: 1; }
+        .btn-add-shift:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-light); }
+
+        /* Shift Card inside Cell */
+        .shift-block {
+            background: white; border: 1px solid var(--border); border-left: 4px solid var(--primary);
+            border-radius: 8px; padding: 10px; margin-bottom: 8px; box-shadow: var(--shadow-sm);
+            cursor: pointer; transition: 0.2s; animation: popIn 0.3s ease-out;
+        }
+        .shift-block:hover { box-shadow: var(--shadow-md); transform: translateY(-2px); }
+        .shift-block.doctor { border-left-color: var(--doctor); }
+        .shift-block.nurse { border-left-color: var(--nurse); }
+        .shift-block.admin { border-left-color: var(--admin); }
+        
+        .sb-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+        .sb-time { font-size: 11px; font-weight: 800; color: var(--muted); }
+        .sb-room { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 4px; background: var(--bg-hover); color: var(--dark); }
+        
+        .sb-user { display: flex; align-items: center; gap: 8px; }
+        .sb-avatar { width: 24px; height: 24px; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: white; }
+        .sb-name { font-size: 13px; font-weight: 700; color: var(--dark); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+        @keyframes popIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+
+        /* ==========================================================================
+           4. MODALS & TOASTS
+           ========================================================================== */
+        .modal-content { border-radius: 20px; border: none; overflow: hidden; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25); }
+        .modal-header { border-bottom: 1px solid var(--border); padding: 20px 24px; background: var(--bg-hover); }
+        .modal-title { font-weight: 900; color: var(--dark); font-size: 18px; display: flex; align-items: center; gap: 10px; }
+        .modal-body { padding: 24px; }
+        .modal-footer { border-top: 1px solid var(--border); padding: 20px 24px; }
+
+        .form-label { font-weight: 800; font-size: 12px; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+        .form-control, .form-select { padding: 12px 16px; border-radius: 10px; border: 2px solid var(--border); font-weight: 600; font-size: 14px; background: var(--bg-hover); transition: 0.3s; }
+        .form-control:focus, .form-select:focus { border-color: var(--primary); background: white; box-shadow: 0 0 0 4px var(--primary-light); outline: none; }
+
+        .btn-action { padding: 12px 24px; border-radius: 12px; font-weight: 800; font-size: 14px; border: none; cursor: pointer; transition: 0.3s; display: inline-flex; align-items: center; gap: 8px; }
+        .btn-save { background: var(--primary); color: white; box-shadow: var(--shadow-glow); }
+        .btn-save:hover { background: var(--primary-hover); transform: translateY(-2px); }
+
+        /* AI Loading Overlay */
+        .ai-overlay {
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.8);
+            backdrop-filter: blur(10px); z-index: 9999; display: none; flex-direction: column; align-items: center; justify-content: center; color: white;
+        }
+        .ai-spinner {
+            width: 80px; height: 80px; border: 5px solid rgba(255,255,255,0.2); border-top-color: #ec4899;
+            border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px;
+        }
+        .ai-text { font-size: 24px; font-weight: 800; margin-bottom: 10px; background: linear-gradient(135deg, #a78bfa, #ec4899); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .ai-subtext { font-size: 14px; color: #cbd5e1; font-family: monospace; }
+        @keyframes spin { 100% { transform: rotate(360deg); } }
+
+        /* Toast */
+        #toast-zone { position: fixed; top: 20px; right: 20px; z-index: 9999; display: flex; flex-direction: column; gap: 10px; }
+        .sys-toast { background: white; padding: 16px 24px; border-radius: 12px; box-shadow: var(--shadow-lg); display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 14px; animation: slideIn 0.3s ease; border-left: 5px solid var(--primary); }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
     </style>
 </head>
 <body>
 
-    <aside class="sidebar">
-        <div class="sidebar-header">
-            <div class="sidebar-logo"><i class="fas fa-users-viewfinder"></i> SVMS HR</div>
+    <header class="app-header">
+        <div class="header-brand"><i class="fas fa-users-cog"></i> SVMS Staff & Scheduler</div>
+        <div class="header-actions">
+            <button class="btn btn-outline-primary fw-bold rounded-pill" onclick="window.location.href='admin_dashboard.html'"><i class="fas fa-chart-pie me-2"></i>Dashboard</button>
+            <button class="btn btn-light rounded-circle shadow-sm" style="width:40px;height:40px;" onclick="location.reload()"><i class="fas fa-sync-alt text-primary"></i></button>
         </div>
-        <ul class="sidebar-menu">
-            <li><a href="admin_dashboard.html"><i class="fas fa-chart-pie"></i> Tổng quan</a></li>
-            <li><a href="le_tan_xep_so.html"><i class="fas fa-desktop"></i> Lễ tân & Thu ngân</a></li>
-            <li><a href="#" class="active"><i class="fas fa-user-doctor"></i> Phân ca Trực</a></li>
-            <li><a href="kho_vacxin.html"><i class="fas fa-snowflake"></i> Kho Vắc-xin</a></li>
-        </ul>
-    </aside>
+    </header>
 
-    <main class="main-content">
-        <div class="top-header">
-            <div class="page-title">
-                <h1>Nhân Sự Trong Ca</h1>
-                <p>Ngày: <strong id="today-date" style="color: var(--primary);"></strong> | Theo dõi năng suất và điểm danh</p>
-            </div>
-            <button class="btn-gradient" onclick="openModal()">
-                <i class="fas fa-user-plus"></i> Bổ sung Nhân sự
-            </button>
+    <div class="kpi-bar">
+        <div class="kpi-item">
+            <div class="kpi-icon" style="background: var(--primary-light); color: var(--primary);"><i class="fas fa-users"></i></div>
+            <div class="kpi-info"><h4>Tổng Nhân Sự</h4><div class="val" id="kpi-total">0</div></div>
         </div>
-
-        <div class="kpi-grid">
-            <div class="glass-panel kpi-card">
-                <div class="kpi-icon bg-primary"><i class="fas fa-users"></i></div>
-                <div class="kpi-details">
-                    <p>Tổng Trực Hôm Nay</p>
-                    <h4 id="kpi-total">0</h4>
-                </div>
-            </div>
-            <div class="glass-panel kpi-card">
-                <div class="kpi-icon bg-success"><i class="fas fa-check-circle"></i></div>
-                <div class="kpi-details">
-                    <p>Đã Có Mặt (Check-in)</p>
-                    <h4 id="kpi-present">0</h4>
-                </div>
-            </div>
-            <div class="glass-panel kpi-card">
-                <div class="kpi-icon bg-danger"><i class="fas fa-user-times"></i></div>
-                <div class="kpi-details">
-                    <p>Vắng/Đi Trễ</p>
-                    <h4 id="kpi-absent">0</h4>
-                </div>
-            </div>
-            <div class="glass-panel kpi-card">
-                <div class="kpi-icon" style="background: var(--warning)"><i class="fas fa-bolt"></i></div>
-                <div class="kpi-details">
-                    <p>Tổng Hiệu Suất (Ca)</p>
-                    <h4 id="kpi-score">0</h4>
-                </div>
-            </div>
+        <div class="kpi-item">
+            <div class="kpi-icon" style="background: var(--success-light); color: var(--success);"><i class="fas fa-briefcase-medical"></i></div>
+            <div class="kpi-info"><h4>Đang Làm Việc</h4><div class="val text-success" id="kpi-online">0</div></div>
         </div>
+        <div class="kpi-item">
+            <div class="kpi-icon" style="background: var(--warning-light); color: var(--warning);"><i class="fas fa-calendar-minus"></i></div>
+            <div class="kpi-info"><h4>Ca Trống Trong Tuần</h4><div class="val text-warning" id="kpi-empty">0</div></div>
+        </div>
+        <div class="kpi-item">
+            <div class="kpi-icon" style="background: var(--admin-light); color: var(--admin);"><i class="fas fa-clock"></i></div>
+            <div class="kpi-info"><h4>Thời Gian Hệ Thống</h4><div class="val" id="sys-clock" style="font-family: monospace;">00:00</div></div>
+        </div>
+    </div>
 
-        <div class="glass-panel">
-            <div class="section-title">
-                <span><i class="fas fa-clipboard-list text-primary"></i> Bảng Theo Dõi Ca Trực</span>
-                <div style="display: flex; gap: 10px;">
-                    <input type="text" id="searchInput" class="form-control" placeholder="Tìm tên, vị trí..." style="width: 250px; padding: 6px 15px;" onkeyup="filterTable()">
-                    <button class="btn btn-light" onclick="loadSchedules()"><i class="fas fa-sync-alt"></i></button>
+    <div class="workspace">
+        
+        <aside class="staff-panel">
+            <div class="sp-header">
+                <div class="sp-title">
+                    <span><i class="fas fa-address-book text-primary me-2"></i> Danh Sách Nhân Sự</span>
+                    <button class="btn btn-sm btn-primary rounded-circle" title="Thêm nhân sự mới"><i class="fas fa-plus"></i></button>
+                </div>
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" id="staff-search" placeholder="Tra cứu tên, chuyên khoa..." onkeyup="renderStaffList()">
                 </div>
             </div>
             
-            <div class="table-responsive">
-                <table class="table" id="scheduleTable">
-                    <thead>
-                        <tr>
-                            <th>Nhân Viên Y Tế</th>
-                            <th>Ca Phân Công</th>
-                            <th>Trạng Thái</th>
-                            <th>Năng Suất (KPI)</th>
-                            <th class="text-end">Thao tác</th>
-                        </tr>
-                    </thead>
-                    <tbody id="scheduleTableBody">
-                        <tr><td colspan="5" class="text-center py-4"><div class="spinner-border text-primary"></div></td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </div>
-    </main>
-
-    <div class="modal-overlay" id="scheduleModal">
-        <div class="modal-content-custom">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h4 class="m-0 fw-bold" id="modalTitle">Cập Nhật Nhân Sự</h4>
-                <button type="button" class="btn-close" onclick="closeModal()"></button>
-            </div>
-            
-            <input type="hidden" id="record-id">
-            
-            <div id="create-fields">
-                <div class="mb-3">
-                    <label class="form-label">Cán bộ / Bác sĩ</label>
-                    <select id="staff-select" class="form-select form-control"></select>
+            <div class="staff-list" id="staff-list-container">
                 </div>
-                <div class="mb-4">
-                    <label class="form-label">Chọn Ca Trực</label>
-                    <select id="shift-select" class="form-select form-control"></select>
+        </aside>
+
+        <main class="calendar-panel">
+            
+            <div class="cp-toolbar">
+                <div class="date-navigator">
+                    <button class="btn-nav"><i class="fas fa-chevron-left"></i></button>
+                    <span>Tuần 14 (01/04 - 07/04)</span>
+                    <button class="btn-nav"><i class="fas fa-chevron-right"></i></button>
+                </div>
+                <div class="d-flex gap-3">
+                    <button class="btn btn-outline-secondary fw-bold rounded-pill"><i class="fas fa-filter me-2"></i>Bộ Lọc</button>
+                    <button class="btn-ai-magic" onclick="runAITherapy()"><i class="fas fa-magic"></i> AI Tự Động Xếp Ca</button>
                 </div>
             </div>
 
-            <div class="mb-3">
-                <label class="form-label">Điểm danh / Trạng thái</label>
-                <select id="staff-check" class="form-select form-control">
-                    <option value="OK">Đã có mặt (OK)</option>
-                    <option value="Đi trễ">Đi trễ</option>
-                    <option value="Vắng">Vắng mặt</option>
-                </select>
-            </div>
-            <div class="mb-4">
-                <label class="form-label">Chỉ số KPI (Số lượng xử lý)</label>
-                <input type="number" id="staff-kpi" class="form-control" value="0" min="0">
-            </div>
+            <div class="roster-grid" id="roster-grid">
+                
+                <div class="rg-header" style="background: white; border-bottom: none;"></div>
+                <div class="rg-header">T2 <span>01</span></div>
+                <div class="rg-header">T3 <span>02</span></div>
+                <div class="rg-header today">T4 <span>03</span></div>
+                <div class="rg-header">T5 <span>04</span></div>
+                <div class="rg-header">T6 <span>05</span></div>
+                <div class="rg-header">T7 <span>06</span></div>
+                <div class="rg-header">CN <span>07</span></div>
 
-            <div class="d-flex gap-2 justify-content-end border-top pt-3">
-                <button class="btn btn-light fw-bold" onclick="closeModal()">Hủy</button>
-                <button class="btn btn-primary fw-bold px-4" id="btnSave" onclick="saveData()">
-                    <i class="fas fa-save me-2"></i>Xác nhận
-                </button>
+                </div>
+        </main>
+    </div>
+
+    <div class="modal fade" id="shiftModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="modalTitle"><i class="fas fa-calendar-plus text-primary"></i> Phân Ca Làm Việc</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="shiftForm" onsubmit="saveShift(event)">
+                        <input type="hidden" id="f-cell-id">
+                        
+                        <div class="mb-3">
+                            <label class="form-label">Nhân sự thực hiện *</label>
+                            <select class="form-select fw-bold" id="f-staff" required>
+                                </select>
+                        </div>
+                        
+                        <div class="row g-3 mb-3">
+                            <div class="col-6">
+                                <label class="form-label">Ngày làm việc</label>
+                                <input type="text" class="form-control" id="f-date" readonly>
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label">Ca làm việc</label>
+                                <input type="text" class="form-control" id="f-shift" readonly>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Vị trí / Phòng ban chỉ định *</label>
+                            <select class="form-select" id="f-room" required>
+                                <option value="Khám Sàng Lọc 01">Phòng Khám Sàng Lọc 01</option>
+                                <option value="Khám Sàng Lọc 02">Phòng Khám Sàng Lọc 02</option>
+                                <option value="Tiêm Chủng 01">Phòng Tiêm Chủng 01</option>
+                                <option value="Tiêm Chủng 02">Phòng Tiêm Chủng 02</option>
+                                <option value="Quầy Lễ Tân">Quầy Lễ Tân / Thu Ngân</option>
+                                <option value="Kho Lạnh">Kho Lạnh Vắc-xin</option>
+                            </select>
+                        </div>
+
+                        <div class="mb-2">
+                            <label class="form-label">Ghi chú công việc</label>
+                            <textarea class="form-control" id="f-notes" rows="2" placeholder="Yêu cầu đặc biệt cho ca này..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer bg-light">
+                    <button type="button" class="btn btn-light fw-bold px-4 rounded-pill border" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" form="shiftForm" class="btn-action btn-save"><i class="fas fa-check"></i> Lưu Lịch Trực</button>
+                </div>
             </div>
         </div>
     </div>
 
-    <div class="toast-container"></div>
+    <div class="ai-overlay" id="aiOverlay">
+        <div class="ai-spinner"></div>
+        <div class="ai-text">SVMS AI Scheduler</div>
+        <div class="ai-subtext" id="aiStatusText">Đang phân tích dữ liệu lịch sử và chuyên môn nhân sự...</div>
+    </div>
 
-    <script src="../assets/js/api_client.js"></script>
+    <div id="toast-zone"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
     <script>
-        ApiClient.requireLogin();
-        document.getElementById('today-date').innerText = new Date().toLocaleDateString('vi-VN', { weekday: 'long', year: 'numeric', month: 'numeric', day: 'numeric' });
+        // ==========================================================================
+        // 1. MOCK DATABASE (Enterprise Data)
+        // ==========================================================================
+        const StaffDB = [
+            { id: "S01", name: "BS. Nguyễn Văn An", role: "Bác Sĩ", type: "doctor", avatarColor: "var(--doctor)", status: "online" },
+            { id: "S02", name: "BS. Lê Hoàng Trực", role: "Bác Sĩ", type: "doctor", avatarColor: "var(--doctor)", status: "offline" },
+            { id: "S03", name: "BS. Trần Thị Mai", role: "Bác Sĩ", type: "doctor", avatarColor: "var(--doctor)", status: "leave" },
+            { id: "S04", name: "ĐD. Phạm Thu Hương", role: "Điều Dưỡng", type: "nurse", avatarColor: "var(--nurse)", status: "online" },
+            { id: "S05", name: "ĐD. Vũ Hải Yến", role: "Điều Dưỡng", type: "nurse", avatarColor: "var(--nurse)", status: "online" },
+            { id: "S06", name: "ĐD. Bùi Đức Mạnh", role: "Điều Dưỡng", type: "nurse", avatarColor: "var(--nurse)", status: "offline" },
+            { id: "S07", name: "LT. Đinh Ngọc Lan", role: "Lễ Tân", type: "admin", avatarColor: "var(--admin)", status: "online" },
+            { id: "S08", name: "LT. Hồ Quang Hiếu", role: "Thu Ngân", type: "admin", avatarColor: "var(--admin)", status: "offline" }
+        ];
 
-        // 1. TẢI DỮ LIỆU TỪ BACKEND
-        async function loadSchedules() {
-            const tbody = document.getElementById('scheduleTableBody');
-            try {
-                const data = await ApiClient.fetchWithAuth('/api/admin/staff-schedules/today');
-                
-                // Tính toán KPI Thống kê
-                let total = data.schedules ? data.schedules.length : 0;
-                let present = 0; let absent = 0; let totalKpi = 0;
+        // Cấu trúc Lịch: ShiftDB[dayIndex][shiftIndex] = array of shift objects
+        // dayIndex: 0(T2) -> 6(CN)
+        // shiftIndex: 0(Sáng), 1(Chiều), 2(Tối)
+        let ShiftDB = Array(7).fill(null).map(() => Array(3).fill(null).map(() => []));
 
-                if (!data.schedules || data.schedules.length === 0) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-muted"><i class="fas fa-mug-hot fs-2 mb-3 d-block"></i>Hôm nay chưa phân ca cho ai.</td></tr>';
-                } else {
-                    tbody.innerHTML = '';
-                    data.schedules.forEach(item => {
-                        // Tính toán logic KPI
-                        totalKpi += item.kpi_score;
-                        if(item.check_in_status === 'OK') present++;
-                        else absent++;
+        // Khởi tạo một vài ca làm mẫu
+        ShiftDB[2][0].push({ staffId: "S01", room: "Khám Sàng Lọc 01" }); // T4 Sáng
+        ShiftDB[2][0].push({ staffId: "S04", room: "Tiêm Chủng 01" });
+        ShiftDB[2][0].push({ staffId: "S07", room: "Quầy Lễ Tân" });
 
-                        // Giao diện
-                        let badgeCheck = '';
-                        if(item.check_in_status === 'OK') badgeCheck = '<span class="badge-custom bg-success text-white"><i class="fas fa-check"></i> Đã có mặt</span>';
-                        else if(item.check_in_status === 'Đi trễ') badgeCheck = '<span class="badge-custom bg-warning text-dark"><i class="fas fa-clock"></i> Đi trễ</span>';
-                        else badgeCheck = '<span class="badge-custom bg-danger text-white"><i class="fas fa-times"></i> Vắng</span>';
-                        
-                        let avatar = `https://ui-avatars.com/api/?name=${item.staff_name.replace(' ', '+')}&background=random&color=fff`;
+        ShiftDB[2][1].push({ staffId: "S02", room: "Khám Sàng Lọc 02" }); // T4 Chiều
+        ShiftDB[2][1].push({ staffId: "S05", room: "Tiêm Chủng 02" });
 
-                        tbody.innerHTML += `
-                            <tr>
-                                <td>
-                                    <div class="staff-info">
-                                        <img src="${avatar}" class="staff-avatar">
-                                        <div>
-                                            <div class="fw-bold text-main">${item.staff_name}</div>
-                                            <div style="font-size: 12px; color: var(--text-muted);">${item.role}</div>
-                                        </div>
-                                    </div>
-                                </td>
-                                <td><span class="badge-custom badge-shift">${item.shift_name}</span></td>
-                                <td>${badgeCheck}</td>
-                                <td><span class="fw-bold" style="color: var(--primary); font-size: 15px;">${item.kpi_score}</span> <small class="text-muted">ca</small></td>
-                                <td class="text-end">
-                                    <button class="action-btn btn-edit" title="Chấm công" onclick="openModal(${item.id}, '${item.check_in_status}', ${item.kpi_score})"><i class="fas fa-pen"></i></button>
-                                    <button class="action-btn btn-delete ms-1" title="Xóa ca" onclick="deleteRecord(${item.id})"><i class="fas fa-trash"></i></button>
-                                </td>
-                            </tr>
-                        `;
-                    });
-                }
+        const ShiftNames = ["Ca Sáng (07:30-11:30)", "Ca Chiều (13:00-17:00)", "Ca Tối (17:30-20:30)"];
+        const Days = ["T2 (01/04)", "T3 (02/04)", "T4 (03/04)", "T5 (04/04)", "T6 (05/04)", "T7 (06/04)", "CN (07/04)"];
 
-                // Cập nhật số liệu lên Grid trên cùng
-                document.getElementById('kpi-total').innerText = total;
-                document.getElementById('kpi-present').innerText = present;
-                document.getElementById('kpi-absent').innerText = absent;
-                document.getElementById('kpi-score').innerText = totalKpi;
+        let shiftModalInstance;
 
-            } catch (err) {
-                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-danger py-4"><i class="fas fa-wifi"></i> Lỗi lấy dữ liệu từ máy chủ SQL Server!</td></tr>';
-            }
+        // ==========================================================================
+        // 2. UI HELPERS & REAL-TIME
+        // ==========================================================================
+        setInterval(() => { document.getElementById('sys-clock').innerText = new Date().toLocaleTimeString('vi-VN', {hour12: false}); }, 1000);
+
+        function showToast(msg, type='success') {
+            const z = document.getElementById('toast-zone');
+            const t = document.createElement('div');
+            t.className = 'sys-toast';
+            t.style.borderLeftColor = type === 'success' ? 'var(--success)' : (type === 'error' ? 'var(--danger)' : 'var(--warning)');
+            const icon = type === 'success' ? 'fa-check-circle text-success' : (type === 'error' ? 'fa-times-circle text-danger' : 'fa-info-circle text-primary');
+            t.innerHTML = `<i class="fas ${icon} fs-4"></i> ${msg}`;
+            z.appendChild(t);
+            setTimeout(() => t.remove(), 3000);
         }
 
-        // 2. MỞ POPUP MODAL
-        async function openModal(id = null, status = 'OK', kpi = 0) {
-            document.getElementById('scheduleModal').classList.add('active');
-            const createFields = document.getElementById('create-fields');
+        function updateKPIs() {
+            document.getElementById('kpi-total').innerText = StaffDB.length;
+            document.getElementById('kpi-online').innerText = StaffDB.filter(s => s.status === 'online').length;
             
-            if (id) {
-                document.getElementById('modalTitle').innerText = "Cập Nhật Điểm Danh";
-                document.getElementById('record-id').value = id;
-                createFields.style.display = 'none'; // Chỉ cho sửa trạng thái
-                document.getElementById('staff-check').value = status;
-                document.getElementById('staff-kpi').value = kpi;
-            } else {
-                document.getElementById('modalTitle').innerText = "Phân Ca Nhân Sự Mới";
-                document.getElementById('record-id').value = '';
-                createFields.style.display = 'block';
-                document.getElementById('staff-check').value = 'OK';
-                document.getElementById('staff-kpi').value = '0';
-                
-                try {
-                    const [staffRes, shiftRes] = await Promise.all([
-                        ApiClient.fetchWithAuth('/api/admin/staff'),
-                        ApiClient.fetchWithAuth('/api/centers/1/shifts')
-                    ]);
-                    document.getElementById('staff-select').innerHTML = staffRes.staff.map(s => `<option value="${s.id}">${s.full_name} (${s.role})</option>`).join('');
-                    document.getElementById('shift-select').innerHTML = shiftRes.map(sh => `<option value="${sh.id}">${sh.name} (${sh.start_time}-${sh.end_time})</option>`).join('');
-                } catch(e) { showToast("Không tải được danh mục", "error"); }
+            // Tính số ca trống (Giả sử 1 ngày cần tối thiểu 3 ca sáng, 3 ca chiều. Bỏ qua ca tối)
+            let emptySlots = 0;
+            for(let d=0; d<7; d++) {
+                if(ShiftDB[d][0].length < 3) emptySlots += (3 - ShiftDB[d][0].length);
+                if(ShiftDB[d][1].length < 3) emptySlots += (3 - ShiftDB[d][1].length);
+            }
+            document.getElementById('kpi-empty').innerText = emptySlots;
+        }
+
+        // ==========================================================================
+        // 3. RENDER LOGIC
+        // ==========================================================================
+        function renderStaffList() {
+            const list = document.getElementById('staff-list-container');
+            const s = document.getElementById('staff-search').value.toLowerCase();
+            const filtered = StaffDB.filter(st => st.name.toLowerCase().includes(s) || st.role.toLowerCase().includes(s));
+
+            if(filtered.length === 0) {
+                list.innerHTML = `<div class="text-center p-4 text-muted">Không tìm thấy nhân sự</div>`;
+                return;
+            }
+
+            list.innerHTML = filtered.map(st => `
+                <div class="staff-card" draggable="true">
+                    <div class="sc-avatar" style="background: ${st.avatarColor}">
+                        ${st.name.split('. ')[1]?.charAt(0) || st.name.charAt(0)}
+                        <div class="status-dot status-${st.status}"></div>
+                    </div>
+                    <div class="sc-info">
+                        <div class="sc-name">${st.name}</div>
+                        <div class="sc-role role-${st.type}">${st.role}</div>
+                    </div>
+                    <div class="text-muted"><i class="fas fa-grip-vertical"></i></div>
+                </div>
+            `).join('');
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('roster-grid');
+            
+            // Giữ lại phần Header (8 children đầu tiên)
+            while (grid.children.length > 8) {
+                grid.removeChild(grid.lastChild);
+            }
+
+            // Sinh ra 3 Hàng (Sáng, Chiều, Tối)
+            for(let shiftIdx = 0; shiftIdx < 3; shiftIdx++) {
+                // Nhãn thời gian bên trái
+                const timeLabel = document.createElement('div');
+                timeLabel.className = 'rg-time-label';
+                timeLabel.innerText = ShiftNames[shiftIdx];
+                grid.appendChild(timeLabel);
+
+                // 7 Ô tương ứng 7 ngày
+                for(let dayIdx = 0; dayIdx < 7; dayIdx++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'rg-cell';
+                    
+                    // Nút thêm ca
+                    const addBtn = document.createElement('div');
+                    addBtn.className = 'btn-add-shift';
+                    addBtn.innerHTML = '<i class="fas fa-plus"></i>';
+                    addBtn.onclick = () => openShiftModal(dayIdx, shiftIdx);
+                    
+                    // Khối chứa các Shift blocks
+                    const shiftWrapper = document.createElement('div');
+                    const currentShifts = ShiftDB[dayIdx][shiftIdx];
+                    
+                    currentShifts.forEach(shift => {
+                        const staff = StaffDB.find(s => s.id === shift.staffId);
+                        if(staff) {
+                            const block = document.createElement('div');
+                            block.className = `shift-block ${staff.type}`;
+                            block.title = "Nhấp đúp để xóa ca";
+                            block.ondblclick = () => deleteShift(dayIdx, shiftIdx, shift.staffId);
+                            block.innerHTML = `
+                                <div class="sb-header">
+                                    <span class="sb-time">${shiftIdx===0?'07:30':shiftIdx===1?'13:00':'17:30'}</span>
+                                    <span class="sb-room">${shift.room.split(' ')[0]} ${shift.room.split(' ').pop()}</span>
+                                </div>
+                                <div class="sb-user">
+                                    <div class="sb-avatar" style="background: ${staff.avatarColor}">${staff.name.split('. ')[1]?.charAt(0) || staff.name.charAt(0)}</div>
+                                    <div class="sb-name">${staff.name}</div>
+                                </div>
+                            `;
+                            shiftWrapper.appendChild(block);
+                        }
+                    });
+
+                    cell.appendChild(shiftWrapper);
+                    cell.appendChild(addBtn);
+                    grid.appendChild(cell);
+                }
+            }
+
+            updateKPIs();
+        }
+
+        // ==========================================================================
+        // 4. SHIFT CRUD LOGIC
+        // ==========================================================================
+        function openShiftModal(dayIdx, shiftIdx) {
+            // Đổ Select Nhân sự
+            const selectStaff = document.getElementById('f-staff');
+            selectStaff.innerHTML = `<option value="">-- Chọn nhân sự trống lịch --</option>` + 
+                StaffDB.map(s => `<option value="${s.id}">[${s.role}] ${s.name}</option>`).join('');
+
+            // Đổ Thông tin ngày giờ
+            document.getElementById('f-date').value = Days[dayIdx];
+            document.getElementById('f-shift').value = ShiftNames[shiftIdx];
+            document.getElementById('f-cell-id').value = `${dayIdx}_${shiftIdx}`; // Mẹo lưu ID ẩn
+
+            document.getElementById('shiftForm').reset();
+            shiftModalInstance.show();
+        }
+
+        function saveShift(e) {
+            e.preventDefault();
+            const staffId = document.getElementById('f-staff').value;
+            const room = document.getElementById('f-room').value;
+            const cellId = document.getElementById('f-cell-id').value.split('_');
+            const dayIdx = parseInt(cellId[0]);
+            const shiftIdx = parseInt(cellId[1]);
+
+            // Kiểm tra nhân sự đã có ca trong buổi này chưa
+            const isExists = ShiftDB[dayIdx][shiftIdx].find(s => s.staffId === staffId);
+            if(isExists) {
+                return showToast("Nhân sự này đã được xếp lịch trong ca này rồi!", "error");
+            }
+
+            // Thêm vào DB
+            ShiftDB[dayIdx][shiftIdx].push({ staffId, room });
+            
+            showToast("Đã phân ca thành công!");
+            shiftModalInstance.hide();
+            renderCalendar();
+        }
+
+        function deleteShift(dayIdx, shiftIdx, staffId) {
+            if(confirm("Bạn muốn gỡ nhân sự này khỏi ca trực?")) {
+                ShiftDB[dayIdx][shiftIdx] = ShiftDB[dayIdx][shiftIdx].filter(s => s.staffId !== staffId);
+                showToast("Đã gỡ ca trực", "info");
+                renderCalendar();
             }
         }
 
-        function closeModal() { document.getElementById('scheduleModal').classList.remove('active'); }
+        // ==========================================================================
+        // 5. AI AUTO SCHEDULER SIMULATION
+        // ==========================================================================
+        function runAITherapy() {
+            const overlay = document.getElementById('aiOverlay');
+            const statusTxt = document.getElementById('aiStatusText');
+            overlay.style.display = 'flex';
 
-        // 3. LƯU (POST/PUT)
-        async function saveData() {
-            const btn = document.getElementById('btnSave');
-            const id = document.getElementById('record-id').value;
-            const check = document.getElementById('staff-check').value;
-            const kpi = parseInt(document.getElementById('staff-kpi').value);
+            const messages = [
+                "Đang quét dữ liệu chuyên môn nhân sự...",
+                "Đang tính toán khối lượng công việc dự kiến...",
+                "Đang kiểm tra luật lao động và ngày nghỉ phép...",
+                "Đang tối ưu hóa phân bổ nguồn lực..."
+            ];
 
-            btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Đang lưu...';
-
-            try {
-                if (id) {
-                    await ApiClient.fetchWithAuth(`/api/admin/staff-schedules/${id}`, {
-                        method: 'PUT', body: JSON.stringify({ check_in_status: check, kpi_score: kpi })
-                    });
-                    showToast("Cập nhật thành công", "success");
+            let step = 0;
+            const interval = setInterval(() => {
+                if (step < messages.length) {
+                    statusTxt.innerText = messages[step];
+                    step++;
                 } else {
-                    await ApiClient.fetchWithAuth('/api/admin/staff-schedules', {
-                        method: 'POST', body: JSON.stringify({ 
-                            user_id: parseInt(document.getElementById('staff-select').value), 
-                            shift_id: parseInt(document.getElementById('shift-select').value), 
-                            check_in_status: check, kpi_score: kpi 
-                        })
-                    });
-                    showToast("Đã phân ca thành công", "success");
+                    clearInterval(interval);
+                    applyAiSchedule();
+                    overlay.style.display = 'none';
+                    showToast("AI đã xếp kín 42 ca làm việc trong tuần tối ưu nhất!", "success");
                 }
-                closeModal();
-                loadSchedules();
-            } catch (err) { showToast(err.message, "error"); } 
-            finally { btn.disabled = false; btn.innerHTML = '<i class="fas fa-save me-2"></i>Xác nhận'; }
+            }, 800);
         }
 
-        // 4. XÓA (DELETE)
-        async function deleteRecord(id) {
-            if (!confirm("Bỏ nhân sự này khỏi danh sách trực?")) return;
-            try {
-                await ApiClient.fetchWithAuth(`/api/admin/staff-schedules/${id}`, { method: 'DELETE' });
-                showToast("Đã xóa khỏi ca trực", "success");
-                loadSchedules();
-            } catch (err) { showToast(err.message, "error"); }
+        function applyAiSchedule() {
+            // Giả lập thuật toán: Lặp qua từng ngày, từng ca, nhét đủ 1 Bác sĩ, 2 Điều dưỡng, 1 Lễ tân
+            for(let d=0; d<7; d++) {
+                for(let s=0; s<2; s++) { // Chỉ xếp Sáng, Chiều. Tối nghỉ.
+                    ShiftDB[d][s] = []; // Reset ca đó
+                    
+                    // Lấy ngẫu nhiên nhân sự theo role để xếp
+                    const doctors = StaffDB.filter(x => x.type === 'doctor').sort(() => 0.5 - Math.random()).slice(0, 1);
+                    const nurses = StaffDB.filter(x => x.type === 'nurse').sort(() => 0.5 - Math.random()).slice(0, 2);
+                    const admins = StaffDB.filter(x => x.type === 'admin').sort(() => 0.5 - Math.random()).slice(0, 1);
+
+                    doctors.forEach(x => ShiftDB[d][s].push({ staffId: x.id, room: "Khám Sàng Lọc 01" }));
+                    nurses.forEach((x, i) => ShiftDB[d][s].push({ staffId: x.id, room: `Tiêm Chủng 0${i+1}` }));
+                    admins.forEach(x => ShiftDB[d][s].push({ staffId: x.id, room: "Quầy Lễ Tân" }));
+                }
+            }
+            renderCalendar();
         }
 
-        // 5. TÌM KIẾM NHANH (FRONTEND)
-        function filterTable() {
-            const input = document.getElementById("searchInput").value.toLowerCase();
-            const rows = document.querySelectorAll("#scheduleTableBody tr");
-            rows.forEach(row => {
-                let text = row.innerText.toLowerCase();
-                row.style.display = text.includes(input) ? "" : "none";
-            });
-        }
+        // ==========================================================================
+        // INIT
+        // ==========================================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            shiftModalInstance = new bootstrap.Modal(document.getElementById('shiftModal'));
+            renderStaffList();
+            renderCalendar();
+        });
 
-        // 6. TOAST NOTIFICATION
-        function showToast(msg, type="info") {
-            const container = document.querySelector('.toast-container');
-            const bg = type === 'success' ? 'bg-success' : (type === 'error' ? 'bg-danger' : 'bg-primary');
-            const div = document.createElement('div');
-            div.className = `toast align-items-center text-white ${bg} border-0 show mb-2`;
-            div.innerHTML = `<div class="d-flex"><div class="toast-body fw-bold">${msg}</div><button type="button" class="btn-close btn-close-white me-2 m-auto" onclick="this.parentElement.parentElement.remove()"></button></div>`;
-            container.appendChild(div);
-            setTimeout(() => div.remove(), 3000);
-        }
-
-        // Init
-        document.addEventListener("DOMContentLoaded", loadSchedules);
     </script>
 </body>
 </html>

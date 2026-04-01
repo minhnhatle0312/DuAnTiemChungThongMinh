@@ -1,0 +1,217 @@
+/* =========================================================
+   SCHEDULING / CALENDAR STYLE – SVMS PRO
+========================================================= */
+
+/* =========================
+   SCHEDULE HEADER
+========================= */
+.schedule-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.schedule-title {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+.schedule-actions {
+    display: flex;
+    gap: 10px;
+}
+
+/* =========================
+   DATE NAVIGATION
+========================= */
+.schedule-nav {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.schedule-date {
+    font-size: 15px;
+    font-weight: 500;
+}
+
+/* =========================
+   CALENDAR GRID
+========================= */
+.schedule-grid {
+    display: grid;
+    grid-template-columns: 80px repeat(5, 1fr);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+}
+
+/* =========================
+   TIME COLUMN
+========================= */
+.schedule-time {
+    background: var(--bg-light);
+    border-right: 1px solid var(--border-color);
+}
+
+.schedule-time div {
+    height: 60px;
+    padding: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border-color);
+}
+
+/* =========================
+   DAY COLUMN
+========================= */
+.schedule-day {
+    position: relative;
+}
+
+.schedule-day-header {
+    background: var(--bg-light);
+    padding: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-color);
+    text-align: center;
+}
+
+.schedule-slot {
+    height: 60px;
+    border-bottom: 1px solid var(--border-color);
+    position: relative;
+}
+
+/* =========================
+   APPOINTMENT CARD
+========================= */
+.schedule-item {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    background: var(--primary);
+    color: #fff;
+    border-radius: var(--radius-sm);
+    padding: 6px 8px;
+    font-size: 12px;
+    box-shadow: var(--shadow-sm);
+    cursor: pointer;
+}
+
+.schedule-item.screening {
+    background: var(--info);
+}
+
+.schedule-item.vaccination {
+    background: var(--success);
+}
+
+.schedule-item.billing {
+    background: var(--warning);
+}
+
+.schedule-item.cancelled {
+    background: var(--danger);
+    opacity: 0.7;
+}
+
+/* =========================
+   APPOINTMENT CONTENT
+========================= */
+.schedule-item .patient {
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.schedule-item .service {
+    font-size: 11px;
+    opacity: 0.9;
+}
+
+.schedule-item .room {
+    font-size: 11px;
+    opacity: 0.8;
+}
+
+/* =========================
+   HOVER EFFECT
+========================= */
+.schedule-item:hover {
+    transform: scale(1.02);
+    z-index: 10;
+}
+
+/* =========================
+   EMPTY SLOT (DROP ZONE)
+========================= */
+.schedule-slot.empty:hover {
+    background: rgba(47, 128, 237, 0.05);
+}
+
+/* =========================
+   LEGEND
+========================= */
+.schedule-legend {
+    display: flex;
+    gap: 15px;
+    margin-top: 15px;
+    font-size: 13px;
+}
+
+.schedule-legend span {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.legend-color {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+
+.legend-screening { background: var(--info); }
+.legend-vaccination { background: var(--success); }
+.legend-billing { background: var(--warning); }
+.legend-cancelled { background: var(--danger); }
+
+/* =========================
+   DAILY LIST VIEW (MOBILE)
+========================= */
+.schedule-list {
+    display: none;
+}
+
+.schedule-list-item {
+    background: var(--bg-white);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-sm);
+    padding: 12px;
+    margin-bottom: 10px;
+}
+
+.schedule-list-item .time {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.schedule-list-item .patient {
+    font-weight: 600;
+    margin-top: 4px;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+@media (max-width: 1024px) {
+    .schedule-grid {
+        display: none;
+    }
+
+    .schedule-list {
+        display: block;
+    }
+}

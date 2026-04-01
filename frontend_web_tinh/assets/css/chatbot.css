@@ -1,0 +1,221 @@
+/* =========================================================
+   CHATBOT STYLE – SVMS PRO
+========================================================= */
+
+/* =========================
+   CHATBOT CONTAINER
+========================= */
+.chatbot-container {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 360px;
+    max-height: 520px;
+    background: var(--bg-white);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    z-index: 999;
+}
+
+/* =========================
+   CHATBOT HEADER
+========================= */
+.chatbot-header {
+    background: var(--primary);
+    color: #fff;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.chatbot-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.chatbot-close {
+    cursor: pointer;
+    font-size: 18px;
+}
+
+/* =========================
+   CHAT BODY
+========================= */
+.chatbot-body {
+    flex: 1;
+    padding: 14px;
+    overflow-y: auto;
+    background: var(--bg-light);
+}
+
+/* =========================
+   MESSAGE
+========================= */
+.chat-message {
+    display: flex;
+    margin-bottom: 12px;
+}
+
+.chat-message.bot {
+    justify-content: flex-start;
+}
+
+.chat-message.user {
+    justify-content: flex-end;
+}
+
+/* =========================
+   MESSAGE BUBBLE
+========================= */
+.chat-bubble {
+    max-width: 75%;
+    padding: 10px 14px;
+    border-radius: 16px;
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+.chat-message.bot .chat-bubble {
+    background: #fff;
+    color: var(--text-main);
+    border-top-left-radius: 4px;
+}
+
+.chat-message.user .chat-bubble {
+    background: var(--primary);
+    color: #fff;
+    border-top-right-radius: 4px;
+}
+
+/* =========================
+   MESSAGE META
+========================= */
+.chat-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+
+/* =========================
+   QUICK ACTIONS
+========================= */
+.chat-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.chat-action-btn {
+    padding: 6px 10px;
+    border-radius: 14px;
+    background: var(--bg-light);
+    font-size: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.chat-action-btn:hover {
+    background: var(--primary);
+    color: #fff;
+}
+
+/* =========================
+   TYPING INDICATOR
+========================= */
+.chat-typing {
+    display: flex;
+    gap: 4px;
+    margin-bottom: 10px;
+}
+
+.chat-typing span {
+    width: 6px;
+    height: 6px;
+    background: var(--text-muted);
+    border-radius: 50%;
+    animation: typing 1.4s infinite ease-in-out;
+}
+
+.chat-typing span:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.chat-typing span:nth-child(3) {
+    animation-delay: 0.4s;
+}
+
+@keyframes typing {
+    0% { opacity: 0.3; }
+    50% { opacity: 1; }
+    100% { opacity: 0.3; }
+}
+
+/* =========================
+   CHAT INPUT
+========================= */
+.chatbot-input {
+    border-top: 1px solid var(--border-color);
+    padding: 10px;
+    display: flex;
+    gap: 8px;
+    background: var(--bg-white);
+}
+
+.chatbot-input input {
+    flex: 1;
+    border-radius: 20px;
+    padding: 8px 14px;
+    font-size: 14px;
+}
+
+.chatbot-send {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+/* =========================
+   MINIMIZED BUTTON
+========================= */
+.chatbot-toggle {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    cursor: pointer;
+    box-shadow: var(--shadow-lg);
+    z-index: 998;
+}
+
+/* =========================
+   RESPONSIVE
+========================= */
+@media (max-width: 480px) {
+    .chatbot-container {
+        width: 100%;
+        height: 100%;
+        max-height: none;
+        bottom: 0;
+        right: 0;
+        border-radius: 0;
+    }
+}
